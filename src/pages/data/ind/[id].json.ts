@@ -1,10 +1,11 @@
-// Historia diaria de cada indicador internacional. La página de indicadores la pide al tocar una fila.
+// Historia de cada indicador (diaria o mensual). Las páginas la piden al tocar una fila o al comparar.
 import type { GetStaticPaths } from 'astro';
 import { getIndicadores, type Indicador } from '../../../lib/indicadores';
+import { getChips } from '../../../lib/chips';
 
 export const getStaticPaths: GetStaticPaths = async () => {
-  const { items } = await getIndicadores();
-  return items.map((i) => ({ params: { id: i.id }, props: { i } }));
+  const [{ items }, { precios }] = await Promise.all([getIndicadores(), getChips()]);
+  return [...items, ...precios].map((i) => ({ params: { id: i.id }, props: { i } }));
 };
 
 export function GET({ props }: { props: { i: Indicador } }) {
