@@ -50,7 +50,8 @@ function definiciones(): Def[] {
     { id: 'dxy', nombre: 'Índice dólar (DXY)', detalle: 'Dólar contra una canasta de monedas', grupo: 'macro', yahoo: 'DX-Y.NYB', format: 'num' },
     { id: 'dxy-fut', nombre: 'Índice dólar, futuro', detalle: `Contrato ${dx.nombre} (ICE)`, grupo: 'macro', yahoo: dx.yahoo, format: 'num' },
     { id: 'tasa10', nombre: 'Tasa del bono a 10 años', detalle: 'Rendimiento del Tesoro de EE.UU.', grupo: 'macro', yahoo: '^TNX', format: 'pct' },
-    { id: 'tasa10-fut', nombre: 'Tasa a 10 años, futuro', detalle: 'Futuro de rendimiento a 10 años (CME)', grupo: 'macro', yahoo: '10Y=F', format: 'pct' },
+    // El futuro de rendimiento (10Y=F) casi no tiene historia en Yahoo: se usa el futuro del T-Note, que cotiza en precio.
+    { id: 'tasa10-fut', nombre: 'Bono a 10 años, futuro', detalle: 'T-Note (CBOT) · precio: se mueve al revés que la tasa', grupo: 'macro', yahoo: 'ZN=F', format: 'num' },
     { id: 'spx', nombre: 'S&P 500', detalle: 'Índice', grupo: 'indices', yahoo: '^GSPC', format: 'num' },
     { id: 'spx-fut', nombre: 'S&P 500, futuro', detalle: 'E-mini (CME)', grupo: 'indices', yahoo: 'ES=F', format: 'num' },
     { id: 'qqq', nombre: 'QQQ', detalle: 'ETF del Nasdaq 100', grupo: 'indices', yahoo: 'QQQ', format: 'usd' },
