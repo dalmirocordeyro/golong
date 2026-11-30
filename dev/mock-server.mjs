@@ -4,6 +4,7 @@
 // Uso: node dev/mock-server.mjs   (luego MOCK_UPSTREAM=http://localhost:4599 npm run build)
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
+import * as XLSX from 'xlsx';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/snapshot-2026-09-20.json', import.meta.url), 'utf8'));
 const PORT = Number(process.env.MOCK_PORT || 4599);
@@ -197,7 +198,7 @@ function a3Posiciones() {
   return { data: data.reverse(), page: 1, pageSize: 1000, totalEntries: data.length };
 }
 
-// Cboe: precios de ajuste de futuros (CSV). PortWatch: cruces diarios por Ormuz.
+// Cboe: precios de ajuste de futuros (CSV). PortWatch: cruces diarios por paso marítimo. GPR: planilla de Excel.
 function cboeSettlement() {
   const r = rng('vx');
   const filas = ['Product,Symbol,Expiration Date,Price', 'VX,VX40/V6,2026-09-30,19.5'];
@@ -206,20 +207,38 @@ function cboeSettlement() {
   filas.push('VXM,VXM/V6,2026-10-21,18.4');
   return { __raw: filas.join('\r\n') + '\r\n', type: 'text/csv' };
 }
-function portwatch() {
-  const r = rng('hormuz');
+function portwatch(url) {
+  const id = (url.searchParams.get('where') || '').match(/chokepoint\d+/)?.[0] ?? 'chokepoint6';
+  const r = rng(id);
+  const base = 20 + r() * 120;
+  const caida = id === 'chokepoint6' || id === 'chokepoint4';
   const features = [];
   for (let i = 0; i < 900; i++) {
     const d = addDays(TAIL_END, -i - 5);
-    const total = Math.round(i < 120 ? 3 + r() * 4 : 95 + r() * 30);
+    const total = Math.round(caida && i < 120 ? 3 + r() * 4 : base * (0.85 + r() * 0.3));
     features.push({ attributes: { date: d, n_total: total, n_tanker: Math.round(total * (0.35 + r() * 0.15)) } });
   }
   return { features };
 }
 
+function gpr() {
+  const r = rng('gpr');
+  const filas = [['DAY', 'N10D', 'GPRD', 'GPRD_ACT', 'GPRD_THREAT', 'date', 'GPRD_MA30', 'GPRD_MA7', 'event']];
+  let v = 110;
+  for (let i = 4000; i >= 3; i--) {
+    const d = addDays(TAIL_END, -i);
+    v = Math.max(40, v + (r() - 0.5) * 18 + (i < 150 ? 1.2 : 0) - (v - 115) * 0.05);
+    filas.push([Number(d.replaceAll('-', '')), 5000, Math.round(v * 100) / 100, v * 0.9, v * 1.1, d, v, Math.round(v * 100) / 100, '']);
+  }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(filas), 'Sheet1');
+  return { __raw: XLSX.write(wb, { type: 'buffer', bookType: 'biff8' }), type: 'application/vnd.ms-excel' };
+}
+
 const routes = [
+  [/^\/www\.matteoiacoviello\.com\/gpr_files\/data_gpr_daily_recent\.xls$/, () => gpr()],
   [/^\/www\.cboe\.com\/us\/futures\/market_statistics\/settlement\/csv$/, () => cboeSettlement()],
-  [/^\/services9\.arcgis\.com\/weJ1QsnbMYJlCHdG\/arcgis\/rest\/services\/Daily_Chokepoints_Data\/FeatureServer\/0\/query$/, () => portwatch()],
+  [/^\/services9\.arcgis\.com\/weJ1QsnbMYJlCHdG\/arcgis\/rest\/services\/Daily_Chokepoints_Data\/FeatureServer\/0\/query$/, (m, url) => portwatch(url)],
   [/^\/apicem\.matbarofex\.com\.ar\/api\/v2\/closing-prices$/, () => a3Cierres()],
   [/^\/apicem\.matbarofex\.com\.ar\/api\/v2\/market-position-data$/, () => a3Posiciones()],
   [/^\/mercados\.ambito\.com\/riesgopais\/variacion$/, () => ambitoRiesgo()],
@@ -251,7 +270,7 @@ http.createServer((req, res) => {
   for (const [re, fn] of routes) {
     const m = url.pathname.match(re);
     if (m) {
-      const out = fn(m);
+      const out = fn(m, url);
       if (out && out.__raw != null) {
         res.writeHead(200, { 'content-type': out.type, 'access-control-allow-origin': '*' });
         return res.end(out.__raw);
