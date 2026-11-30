@@ -129,9 +129,9 @@ main { padding-bottom: 48px; }
 .logo { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 750; font-size: 1.22rem; letter-spacing: -0.03em; }
 .logo:hover { text-decoration: none; }
 .logo svg { flex: none; }
-.nav { display: flex; gap: 1px; margin-left: 8px; }
+.nav { display: flex; gap: 0; margin-left: 6px; }
 .nav a {
-  color: var(--text-2); font-size: 0.9rem; font-weight: 520; padding: 6px 7px; border-radius: 8px; white-space: nowrap;
+  color: var(--text-2); font-size: 0.86rem; font-weight: 520; padding: 6px 5px; border-radius: 8px; white-space: nowrap;
 }
 .nav a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
 .nav a[aria-current='page'] { color: var(--text); background: var(--surface-2); }
@@ -156,7 +156,6 @@ main { padding-bottom: 48px; }
   box-shadow: 0 3px 12px -4px rgba(162, 28, 175, 0.55);
   transition: background-position 0.45s ease, box-shadow 0.2s ease;
 }
-.nav a.especial::before, .nav-mobile a.especial::before { content: '✦'; margin-right: 6px; font-size: 0.78em; }
 .nav a.especial:hover, .nav-mobile a.especial:hover {
   color: #fff; text-decoration: none; background-position: 100% 0; box-shadow: 0 4px 16px -4px rgba(234, 88, 12, 0.6);
 }
