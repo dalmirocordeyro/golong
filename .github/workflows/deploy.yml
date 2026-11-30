@@ -28,6 +28,7 @@ jobs:
     env:
       SITE_URL: ${{ vars.SITE_URL }}
       COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }} # opcional
+      BOK_API_KEY: ${{ secrets.BOK_API_KEY }} # opcional: precios de la memoria (Banco de Corea)
     steps:
       - uses: actions/checkout@v4
 
