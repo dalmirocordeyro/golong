@@ -4,7 +4,7 @@ import type { Point } from './types';
 import { dayMonth, monthShortYear, num, pct, price } from './format';
 import { toTime } from './series';
 
-export type ValueFormat = 'ars' | 'usd' | 'pct' | 'pts' | 'num';
+export type ValueFormat = 'ars' | 'usd' | 'pct' | 'pts' | 'num' | 'int';
 
 export function fmtValue(v: number, f: ValueFormat): string {
   switch (f) {
@@ -12,6 +12,7 @@ export function fmtValue(v: number, f: ValueFormat): string {
     case 'usd': return `US$${price(v)}`;
     case 'pct': return pct(v, 1, false);
     case 'pts': return `${num(v, 0)} pts`;
+    case 'int': return num(v, 0);
     default: return num(v, 2);
   }
 }
