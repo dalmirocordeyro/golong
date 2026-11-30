@@ -167,34 +167,72 @@ async function curvaVix(): Promise<CurvaVix> {
 // ---- Riesgo geopolítico: índice GPR diario (Caldara e Iacoviello) ----
 const GPR_URL = 'https://www.matteoiacoviello.com/gpr_files/data_gpr_daily_recent.xls';
 
+// Las fechas de la planilla pueden venir como número (aaaammdd, serie de Excel o de Stata),
+// como texto o como fecha. Se elige la lectura que deja el último dato en el último año.
+const isoUtc = (t: number) => new Date(t).toISOString().slice(0, 10);
+const LECTURAS: ((v: unknown) => string | null)[] = [
+  // Fecha de Excel: se redondea al día más cercano (la conversión puede quedar segundos antes de medianoche).
+  (v) => (v instanceof Date && !isNaN(+v) ? isoUtc(Math.round((v.getTime() - v.getTimezoneOffset() * 6e4) / 864e5) * 864e5) : null),
+  (v) => (typeof v === 'number' && v > 18000000 && v < 30000000 ? `${String(Math.round(v)).slice(0, 4)}-${String(Math.round(v)).slice(4, 6)}-${String(Math.round(v)).slice(6, 8)}` : null),
+  (v) => (typeof v === 'number' && v > 1e11 ? isoUtc(Date.UTC(1960, 0, 1) + v) : null), // Stata %tc (milisegundos desde 1960)
+  (v) => (typeof v === 'number' && v < 1e6 ? isoUtc(Date.UTC(1899, 11, 30) + Math.round(v) * 864e5) : null), // Excel
+  (v) => (typeof v === 'number' && v < 1e6 ? isoUtc(Date.UTC(1960, 0, 1) + Math.round(v) * 864e5) : null), // Stata %td
+  (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v.trim()) ? v.trim().slice(0, 10) : null),
+  (v) => (typeof v === 'string' && /^\d{8}$/.test(v.trim()) ? `${v.trim().slice(0, 4)}-${v.trim().slice(4, 6)}-${v.trim().slice(6, 8)}` : null),
+  (v) => {
+    if (typeof v !== 'string' || !v.trim()) return null;
+    const t = Date.parse(v);
+    return Number.isFinite(t) ? isoUtc(t + 12 * 3600e3) : null;
+  },
+];
+
+function lectorDeFechas(valores: unknown[]): ((v: unknown) => string | null) | null {
+  const ultimo = [...valores].reverse().find((v) => v != null && v !== '');
+  const hoy = Date.now();
+  return (
+    LECTURAS.find((leer) => {
+      const d = leer(ultimo);
+      const t = d ? Date.parse(d + 'T12:00:00Z') : NaN;
+      return t > hoy - 400 * 864e5 && t < hoy + 7 * 864e5;
+    }) ?? null
+  );
+}
+
 /** Promedio de 7 días del índice diario, últimos 10 años. 100 = promedio 1985-2019. */
 async function descargarGpr(): Promise<Point[]> {
-  const wb = XLSX.read(await fetchBytes(GPR_URL, { timeoutMs: 30000, retries: 1, headers: UA }), { type: 'array' });
+  const wb = XLSX.read(await fetchBytes(GPR_URL, { timeoutMs: 30000, retries: 1, headers: UA }), { type: 'array', cellDates: true });
   const rows = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true });
-  const h = rows.findIndex((r) => Array.isArray(r) && r.includes('GPRD'));
+  const h = rows.findIndex((r) => Array.isArray(r) && r.some((c) => typeof c === 'string' && c.trim().toUpperCase() === 'GPRD'));
   if (h < 0) throw new Error('GPR: no encuentro las columnas');
-  const head = rows[h] as unknown[];
-  const iDay = head.indexOf('DAY');
+  const head = (rows[h] as unknown[]).map((c) => (typeof c === 'string' ? c.trim().toUpperCase() : ''));
   const iMa7 = head.indexOf('GPRD_MA7');
   const iGpr = head.indexOf('GPRD');
-  const fecha = (v: unknown): string | null => {
-    if (typeof v !== 'number' || !Number.isFinite(v)) return null;
-    if (v > 18000000) {
-      const t = String(Math.round(v));
-      return `${t.slice(0, 4)}-${t.slice(4, 6)}-${t.slice(6, 8)}`;
+  const datos = rows.slice(h + 1).filter((r): r is unknown[] => Array.isArray(r) && (typeof r[iMa7] === 'number' || typeof r[iGpr] === 'number'));
+  // Columna de fecha: DAY o, si no sirve, DATE.
+  let iFecha = -1;
+  let leer: ((v: unknown) => string | null) | null = null;
+  for (const nombre of ['DAY', 'DATE']) {
+    const i = head.indexOf(nombre);
+    const l = i >= 0 ? lectorDeFechas(datos.map((r) => r[i])) : null;
+    if (l) {
+      iFecha = i;
+      leer = l;
+      break;
     }
-    return new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 864e5).toISOString().slice(0, 10);
-  };
+  }
+  if (!leer) {
+    const muestra = datos.slice(-1)[0];
+    throw new Error(`GPR: no reconozco las fechas (${JSON.stringify(head)} / ${JSON.stringify(muestra)?.slice(0, 200)})`);
+  }
   const desde = addDays(new Date().toISOString().slice(0, 10), -3653);
   const pts: Point[] = [];
-  for (const r of rows.slice(h + 1)) {
-    if (!Array.isArray(r)) continue;
-    const d = fecha(r[iDay]);
-    const v = typeof r[iMa7] === 'number' ? (r[iMa7] as number) : typeof r[iGpr] === 'number' ? (r[iGpr] as number) : null;
-    if (d && v != null && Number.isFinite(v) && d >= desde) pts.push([d, Math.round(v * 100) / 100]);
+  for (const r of datos) {
+    const d = leer(r[iFecha]);
+    const v = typeof r[iMa7] === 'number' ? (r[iMa7] as number) : (r[iGpr] as number);
+    if (d && Number.isFinite(v) && d >= desde) pts.push([d, Math.round(v * 100) / 100]);
   }
   pts.sort((a, b) => a[0].localeCompare(b[0]));
-  if (pts.length < 100) throw new Error('GPR: muy pocos datos');
+  if (pts.length < 100) throw new Error(`GPR: muy pocos datos (${pts.length} de ${datos.length})`);
   return pts;
 }
 
