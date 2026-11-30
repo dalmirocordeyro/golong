@@ -4,7 +4,6 @@ const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/(index)?$/, ''
 
 const main = [
   { href: '/dolar', label: 'Dólar' },
-  { href: '/brecha', label: 'Brecha' },
   { href: '/riesgo-pais', label: 'Riesgo país' },
   { href: '/inflacion', label: 'Inflación' },
   { href: '/acciones', label: 'Acciones' },
@@ -12,13 +11,22 @@ const main = [
   { href: '/cauciones', label: 'Cauciones' },
   { href: '/cedears', label: 'CEDEARs' },
   { href: '/cripto', label: 'Cripto' },
+  { href: '/indicadores', label: 'Indicadores' },
   { href: '/dolar-futuro', label: 'Dólar futuro', destacado: true },
   { href: '/herramientas/carry-trade', label: 'Carry trade', destacado: true },
 ];
 const mobile = [
-  ...main.slice(0, 8),
+  { href: '/dolar', label: 'Dólar' },
+  { href: '/brecha', label: 'Brecha' },
+  { href: '/riesgo-pais', label: 'Riesgo país' },
+  { href: '/inflacion', label: 'Inflación' },
+  { href: '/acciones', label: 'Acciones' },
+  { href: '/bonos', label: 'Bonos' },
+  { href: '/cauciones', label: 'Cauciones' },
+  { href: '/cedears', label: 'CEDEARs' },
   { href: '/adrs', label: 'ADRs' },
   { href: '/cripto', label: 'Cripto' },
+  { href: '/indicadores', label: 'Indicadores' },
   { href: '/herramientas/plazo-fijo', label: 'Plazo fijo' },
   { href: '/dolar-futuro', label: 'Dólar futuro', destacado: true },
   { href: '/herramientas/carry-trade', label: 'Carry trade', destacado: true },
