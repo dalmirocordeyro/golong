@@ -129,7 +129,7 @@ main { padding-bottom: 48px; }
 .logo { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 750; font-size: 1.22rem; letter-spacing: -0.03em; }
 .logo:hover { text-decoration: none; }
 .logo svg { flex: none; }
-.nav { display: flex; gap: 2px; margin-left: 8px; }
+.nav { display: flex; gap: 1px; margin-left: 8px; }
 .nav a {
   color: var(--text-2); font-size: 0.9rem; font-weight: 520; padding: 6px 8px; border-radius: 8px; white-space: nowrap;
 }
@@ -489,6 +489,14 @@ main { padding-bottom: 48px; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .chips a { font-size: 0.86rem; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font-weight: 550; }
 .chips a:hover { border-color: var(--border-strong); color: var(--text); text-decoration: none; }
+/* Botones para elegir series (comparación de indicadores) */
+.chip { font: inherit; font-size: 0.84rem; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font-weight: 550; cursor: pointer; }
+.chip:hover { border-color: var(--border-strong); color: var(--text); }
+.chip[aria-pressed='true'] { border-color: var(--c, var(--accent)); color: var(--text); box-shadow: inset 0 0 0 1px var(--c, var(--accent)); }
+.chip[aria-pressed='true']::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 999px; background: var(--c, var(--accent)); margin-right: 6px; }
+[data-comparar] .chips { margin: 14px 0 10px; }
+[data-cmp-chart] .hist-msg { margin: 0; padding: 60px 0; text-align: center; font-size: 0.9rem; }
+[data-cmp-chart] .legend { margin-bottom: 8px; }
 
 /* ───────────── Publicidad ───────────── */
 .ad-slot { margin: 24px auto; text-align: center; min-height: var(--ad-h, 100px); display: grid; place-items: center; }
