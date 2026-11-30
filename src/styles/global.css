@@ -129,12 +129,26 @@ main { padding-bottom: 48px; }
 .logo { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 750; font-size: 1.22rem; letter-spacing: -0.03em; }
 .logo:hover { text-decoration: none; }
 .logo svg { flex: none; }
-.nav { display: flex; gap: 0; margin-left: 6px; }
-.nav a {
-  color: var(--text-2); font-size: 0.86rem; font-weight: 520; padding: 6px 5px; border-radius: 8px; white-space: nowrap;
+.nav { display: flex; align-items: center; gap: 2px; margin-left: 6px; }
+.nav a, .nav-mas summary {
+  color: var(--text-2); font-size: 0.86rem; font-weight: 520; padding: 6px 6px; border-radius: 8px; white-space: nowrap;
 }
-.nav a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
-.nav a[aria-current='page'] { color: var(--text); background: var(--surface-2); }
+.nav a:hover, .nav-mas summary:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+.nav a[aria-current='page'], .nav-mas summary.activo { color: var(--text); background: var(--surface-2); }
+.nav-sep { width: 1px; height: 20px; background: var(--border); margin: 0 5px; flex: none; }
+/* Menú "Más" */
+.nav-mas { position: relative; }
+.nav-mas summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; user-select: none; }
+.nav-mas summary::-webkit-details-marker { display: none; }
+.nav-mas summary svg { transition: transform 0.15s; }
+.nav-mas[open] summary { background: var(--surface-2); color: var(--text); }
+.nav-mas[open] summary svg { transform: rotate(180deg); }
+.nav-mas-panel {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; min-width: 170px; padding: 6px;
+  display: grid; gap: 2px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.35);
+}
+.nav-mas-panel a { display: block; padding: 7px 10px; }
 /* Acceso destacado a la calculadora de carry trade */
 .nav a.destacado, .nav-mobile a.destacado {
   color: var(--accent-ink); background: var(--accent-wash); border: 1px solid var(--accent-wash); font-weight: 650;
@@ -162,7 +176,20 @@ main { padding-bottom: 48px; }
 .nav a.especial[aria-current='page'], .nav-mobile a.especial[aria-current='page'] {
   color: #fff; background-position: 100% 0; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #a21caf;
 }
-@media (prefers-reduced-motion: reduce) { .nav a.especial, .nav-mobile a.especial { transition: none; } }
+/* Conflictos: acceso destacado en rojo */
+.nav a.alerta, .nav-mobile a.alerta {
+  color: #fff; font-weight: 650; border: 1px solid transparent;
+  background: linear-gradient(110deg, #7f1d1d, #dc2626 50%, #f97316) 0 0 / 200% 100%;
+  box-shadow: 0 3px 12px -4px rgba(220, 38, 38, 0.55);
+  transition: background-position 0.45s ease, box-shadow 0.2s ease;
+}
+.nav a.alerta:hover, .nav-mobile a.alerta:hover {
+  color: #fff; text-decoration: none; background-position: 100% 0; box-shadow: 0 4px 16px -4px rgba(249, 115, 22, 0.6);
+}
+.nav a.alerta[aria-current='page'], .nav-mobile a.alerta[aria-current='page'] {
+  color: #fff; background-position: 100% 0; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #dc2626;
+}
+@media (prefers-reduced-motion: reduce) { .nav a.especial, .nav-mobile a.especial, .nav a.alerta, .nav-mobile a.alerta { transition: none; } }
 .header-tools { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .icon-btn {
   display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
