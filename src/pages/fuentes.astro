@@ -12,11 +12,13 @@ const rows = [
   { key: 'bcra', name: 'Banco Central (BCRA)', url: 'https://www.bcra.gob.ar/apis-banco-central/', what: 'Compras y ventas de divisas del Banco Central en el mercado de cambios.', freq: 'En cada actualización del sitio. El BCRA publica con 2 o 3 días hábiles de demora.' },
   { key: 'a3', name: 'A3 Mercados', url: 'https://cem.matbarofex.com.ar', what: 'Futuros de dólar: ajuste, tasa implícita, volumen e interés abierto.', freq: 'En cada actualización del sitio (datos al cierre de la rueda).' },
   { key: 'byma', name: 'BYMA Data', url: 'https://open.bymadata.com.ar', what: 'Tasas de caución en pesos y en dólares.', freq: 'Cada minuto en tu navegador; en cada actualización del sitio.' },
-  { key: 'yahoo', name: 'Yahoo Finance', url: 'https://finance.yahoo.com', what: 'Historial de 5 años de las acciones y ETFs que respaldan cada CEDEAR.', freq: 'Una vez por día.' },
+  { key: 'yahoo', name: 'Yahoo Finance', url: 'https://finance.yahoo.com', what: 'Indicadores internacionales (VIX, índice dólar, tasas, índices de EE.UU., materias primas) e historial de las acciones y ETFs que respaldan cada CEDEAR.', freq: 'En cada actualización del sitio; el historial de CEDEARs, una vez por día.' },
+  { key: 'cboe', name: 'Cboe Futures Exchange', url: 'https://www.cboe.com/us/futures/market_statistics/settlement/', what: 'Precios de ajuste de los futuros del VIX.', freq: 'En cada actualización del sitio (datos al cierre).' },
+  { key: 'portwatch', name: 'PortWatch (FMI)', url: 'https://portwatch.imf.org', what: 'Barcos que cruzan el estrecho de Ormuz.', freq: 'En cada actualización del sitio; PortWatch publica con algunos días de demora.' },
   { key: 'coingecko', name: 'CoinGecko', url: 'https://www.coingecko.com', what: 'Precios y capitalización de criptomonedas.', freq: 'Cada dos minutos en tu navegador; en cada actualización del sitio.' },
 ] as const;
 ---
-<Base title="Fuentes de datos" description="De dónde salen los datos que muestra el sitio: DolarApi, ArgentinaDatos, data912, BYMA, A3 Mercados, el Banco Central, Yahoo Finance y CoinGecko. Frecuencia de actualización y estado de cada fuente." crumbs={[{ label: 'Fuentes de datos', href: '/fuentes' }]}>
+<Base title="Fuentes de datos" description="De dónde salen los datos que muestra el sitio: DolarApi, ArgentinaDatos, data912, BYMA, A3 Mercados, el Banco Central, Yahoo Finance, Cboe, PortWatch y CoinGecko. Frecuencia de actualización y estado de cada fuente." crumbs={[{ label: 'Fuentes de datos', href: '/fuentes' }]}>
   <section class="page-head">
     <h1>Fuentes de datos</h1>
     <p class="lead">Todo lo que ves acá proviene de fuentes públicas y gratuitas. Gracias a quienes las mantienen.</p>
