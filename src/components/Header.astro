@@ -11,12 +11,15 @@ const main = [
   { href: '/cauciones', label: 'Cauciones' },
   { href: '/cedears', label: 'CEDEARs' },
   { href: '/cripto', label: 'Cripto' },
-  { href: '/indicadores', label: 'Indicadores' },
+  { href: '/indicadores', label: 'Indicadores', especial: true },
   { href: '/dolar-futuro', label: 'Dólar futuro', destacado: true },
   { href: '/herramientas/carry-trade', label: 'Carry trade', destacado: true },
 ];
 const mobile = [
   { href: '/dolar', label: 'Dólar' },
+  { href: '/indicadores', label: 'Indicadores', especial: true },
+  { href: '/dolar-futuro', label: 'Dólar futuro', destacado: true },
+  { href: '/herramientas/carry-trade', label: 'Carry trade', destacado: true },
   { href: '/brecha', label: 'Brecha' },
   { href: '/riesgo-pais', label: 'Riesgo país' },
   { href: '/inflacion', label: 'Inflación' },
@@ -26,10 +29,7 @@ const mobile = [
   { href: '/cedears', label: 'CEDEARs' },
   { href: '/adrs', label: 'ADRs' },
   { href: '/cripto', label: 'Cripto' },
-  { href: '/indicadores', label: 'Indicadores' },
   { href: '/herramientas/plazo-fijo', label: 'Plazo fijo' },
-  { href: '/dolar-futuro', label: 'Dólar futuro', destacado: true },
-  { href: '/herramientas/carry-trade', label: 'Carry trade', destacado: true },
 ];
 const isActive = (href: string) => (href === '/dolar' ? path === '/dolar' || path.startsWith('/dolar/') : path === href);
 ---
@@ -39,7 +39,7 @@ const isActive = (href: string) => (href === '/dolar' ? path === '/dolar' || pat
       <Logo />
       <nav class="nav" aria-label="Principal">
         {main.map((l) => (
-          <a href={l.href} class:list={{ destacado: l.destacado }} aria-current={isActive(l.href) ? 'page' : undefined}>{l.label}</a>
+          <a href={l.href} class:list={{ destacado: l.destacado, especial: l.especial }} aria-current={isActive(l.href) ? 'page' : undefined}>{l.label}</a>
         ))}
       </nav>
       <div class="header-tools">
@@ -51,7 +51,7 @@ const isActive = (href: string) => (href === '/dolar' ? path === '/dolar' || pat
     </div>
     <nav class="nav-mobile" aria-label="Secciones">
       {mobile.map((l) => (
-        <a href={l.href} class:list={{ destacado: l.destacado }} aria-current={isActive(l.href) ? 'page' : undefined}>{l.label}</a>
+        <a href={l.href} class:list={{ destacado: l.destacado, especial: l.especial }} aria-current={isActive(l.href) ? 'page' : undefined}>{l.label}</a>
       ))}
     </nav>
   </div>
