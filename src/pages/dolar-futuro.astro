@@ -31,10 +31,10 @@ const cols: Column<FuturoDolar>[] = [
   { key: 'iavar', label: 'Var. interés abierto', opt: true, v: (r) => r.iaVar, html: (r) => signedNum(r.iaVar, 0) },
 ];
 ---
-<Base title="Dólar futuro hoy: precios, tasa implícita e interés abierto" description="Futuros de dólar de A3 Mercados (ex Matba Rofex): precio de ajuste por posición, tasa implícita, volumen e interés abierto." crumbs={[{ label: 'Dólar futuro', href: '/dolar-futuro' }]}>
+<Base title="Dólar futuro hoy: precios, tasa implícita e interés abierto" description="Dólar futuro hoy: precio de ajuste por posición, tasa implícita, volumen e interés abierto." crumbs={[{ label: 'Dólar futuro', href: '/dolar-futuro' }]}>
   <section class="page-head">
     <h1>Dólar futuro</h1>
-    <p class="lead">Futuros de dólar de A3 Mercados (ex Matba Rofex): precio de ajuste, tasa implícita, volumen e interés abierto por posición.{f && <> Datos al cierre del {dmy(f.fecha)}.</>}</p>
+    <p class="lead">Futuros de dólar: precio de ajuste, tasa implícita, volumen e interés abierto por posición.{f && <> Datos al cierre del {dmy(f.fecha)}.</>}</p>
   </section>
 
   {f && contratos.length ? (
@@ -73,7 +73,6 @@ const cols: Column<FuturoDolar>[] = [
           />
         </section>
       )}
-      <p class="tbl-foot">Fuente: A3 Mercados, Centro de Estadísticas de Mercado. Precios de ajuste y tasa implícita según informa el mercado; la tasa no se muestra en la última semana antes del vencimiento.</p>
     </>
   ) : (
     <section class="card"><p class="muted" style="margin:0">Sin datos por ahora.</p></section>
