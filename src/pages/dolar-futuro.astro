@@ -1,0 +1,81 @@
+---
+import Base from '../layouts/Base.astro';
+import StatTile from '../components/StatTile.astro';
+import Delta from '../components/Delta.astro';
+import DataTable, { type Column } from '../components/DataTable.astro';
+import LineChart from '../components/LineChart.astro';
+import { getSiteData } from '../lib/data';
+import { dmy, num, price, signedNum } from '../lib/format';
+import { deltaHtml } from '../lib/html';
+import type { FuturoDolar } from '../lib/types';
+
+const data = await getSiteData();
+const f = data.futuros ?? null;
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const mesLargo = (m: string) => `${MESES[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
+
+const contratos = f?.contratos ?? [];
+const iaTotal = contratos.reduce((a, c) => a + c.ia, 0);
+const iaVar = contratos.reduce((a, c) => a + (c.iaVar ?? 0), 0);
+const iaVarPct = iaTotal - iaVar > 0 ? (iaVar / (iaTotal - iaVar)) * 100 : null;
+const volumen = contratos.reduce((a, c) => a + c.volumen, 0);
+const masOperado = contratos.reduce<FuturoDolar | null>((a, c) => (!a || c.volumen > a.volumen ? c : a), null);
+
+const cols: Column<FuturoDolar>[] = [
+  { key: 'mes', label: 'Posición', align: 'left', v: (r) => r.mes, html: (r) => `<b>${r.symbol}</b><br><span class="muted" style="font-size:.8rem">${mesLargo(r.mes)}</span>` },
+  { key: 'ajuste', label: 'Ajuste', v: (r) => r.ajuste, html: (r) => `$${price(r.ajuste, 2)}` },
+  { key: 'var', label: 'Var. %', v: (r) => r.varPct, html: (r) => deltaHtml(r.varPct, { plain: true }) },
+  { key: 'tna', label: 'TNA implícita', v: (r) => r.tna, html: (r) => (r.tna == null ? '—' : `${num(r.tna, 2)}%`) },
+  { key: 'vol', label: 'Volumen', opt: true, v: (r) => r.volumen, html: (r) => num(r.volumen, 0) },
+  { key: 'ia', label: 'Interés abierto', v: (r) => r.ia, html: (r) => `<b>${num(r.ia, 0)}</b>` },
+  { key: 'iavar', label: 'Var. interés abierto', opt: true, v: (r) => r.iaVar, html: (r) => signedNum(r.iaVar, 0) },
+];
+---
+<Base title="Dólar futuro hoy: precios, tasa implícita e interés abierto" description="Futuros de dólar de A3 Mercados (ex Matba Rofex): precio de ajuste por posición, tasa implícita, volumen e interés abierto." crumbs={[{ label: 'Dólar futuro', href: '/dolar-futuro' }]}>
+  <section class="page-head">
+    <h1>Dólar futuro</h1>
+    <p class="lead">Futuros de dólar de A3 Mercados (ex Matba Rofex): precio de ajuste, tasa implícita, volumen e interés abierto por posición.{f && <> Datos al cierre del {dmy(f.fecha)}.</>}</p>
+  </section>
+
+  {f && contratos.length ? (
+    <>
+      <div class="grid g-3">
+        <StatTile label="Interés abierto" note={`Contratos de futuros vigentes · ≈ US$ ${num(iaTotal / 1000, 0)} millones · ${signedNum(iaVar, 0)} en el día`}>
+          <Delta slot="delta" value={iaVarPct} />
+          {num(iaTotal, 0)} <small>contratos</small>
+        </StatTile>
+        <StatTile label="Volumen del día" note={`≈ US$ ${num(volumen / 1000, 0)} millones`}>
+          {num(volumen, 0)} <small>contratos</small>
+        </StatTile>
+        {masOperado && (
+          <StatTile label={`Más operado: ${masOperado.symbol}`} note={`Ajuste de ${mesLargo(masOperado.mes)}${masOperado.tna != null ? ` · TNA implícita ${num(masOperado.tna, 2)}%` : ''}`}>
+            <Delta slot="delta" value={masOperado.varPct} />
+            ${price(masOperado.ajuste, 2)}
+          </StatTile>
+        )}
+      </div>
+
+      <section class="section card">
+        <h2 class="card-title">Por posición</h2>
+        <DataTable rows={contratos} columns={cols} caption="Futuros de dólar por posición" sortKey="mes" sortDir="ascending" note="Tocá una columna para ordenar. Cada contrato es de US$ 1.000." />
+      </section>
+
+      {f.iaHistory.length > 20 && (
+        <section class="section">
+          <LineChart
+            title="Interés abierto"
+            subtitle="Contratos vigentes de futuros y opciones de dólar, al cierre de cada día."
+            label="Gráfico del interés abierto de futuros de dólar"
+            series={[{ key: 'ia', label: 'Interés abierto', slot: 1, points: f.iaHistory }]}
+            format="int"
+            range="6m"
+            ranges={['1m', '3m', '6m', '1a']}
+          />
+        </section>
+      )}
+      <p class="tbl-foot">Fuente: A3 Mercados, Centro de Estadísticas de Mercado. Precios de ajuste y tasa implícita según informa el mercado; la tasa no se muestra en la última semana antes del vencimiento.</p>
+    </>
+  ) : (
+    <section class="card"><p class="muted" style="margin:0">Sin datos por ahora.</p></section>
+  )}
+</Base>
