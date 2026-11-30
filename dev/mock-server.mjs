@@ -166,7 +166,40 @@ function ambitoRiesgo() {
   return { ultimo: String(last.valor + 12), fecha: `${d}-${m}-${y}`, variacion: '1,10%', 'class-variacion': 'up-red' };
 }
 
+// A3 Mercados (CEM): cierres de futuros de dólar e interés abierto diario.
+const MOCK_A3_FECHA = '2026-09-18';
+function a3Cierres() {
+  const r = rng('a3');
+  const spot = 1450;
+  const data = [];
+  for (let k = 0; k < 10; k++) {
+    const d = new Date(Date.UTC(2026, 8 + k, 1));
+    const sym = `DLR${String(d.getUTCMonth() + 1).padStart(2, '0')}${d.getUTCFullYear()}`;
+    const ajuste = Math.round(spot * (1 + 0.022 * (k + 0.5)) * 2) / 2;
+    const ia = k < 6 ? Math.round(2e6 / (k + 1) ** 1.3 * (0.8 + r() * 0.4)) : Math.round(r() * 30000);
+    data.push({
+      dateTime: `${MOCK_A3_FECHA}T00:00:00.000Z`, symbol: sym, settlement: ajuste, close: ajuste, change: +(r() * 10 - 3).toFixed(1),
+      changePercent: +(r() * 0.6 - 0.2).toFixed(4), openInterest: ia, openInterestChange: Math.round((r() - 0.4) * ia * 0.05),
+      volume: Math.round(ia * (0.1 + r() * 0.5)), impliedRate: k === 0 ? -20.5 : +(21 + k * 0.4 + r()).toFixed(4), optionType: null, product: 'DLR',
+    });
+  }
+  data.push({ dateTime: `${MOCK_A3_FECHA}T00:00:00.000Z`, symbol: 'DLR102026 Call 1500', settlement: 12, openInterest: 500, openInterestChange: 0, change: 0, changePercent: 0, volume: 0, impliedRate: null, optionType: 'Call', product: 'DLR' });
+  return { data, page: 1, pageSize: 1000, totalEntries: data.length };
+}
+function a3Posiciones() {
+  const vals = walkBack('a3oi', 5.2e6, 400, 1.4, 0.03);
+  const data = [];
+  vals.forEach((v, i) => {
+    const f = addDays(MOCK_A3_FECHA, i - vals.length + 1);
+    const dow = new Date(f + 'T12:00:00Z').getUTCDay();
+    if (dow !== 0 && dow !== 6) data.push({ segment: 'Monedas', product: 'DLR', date: f, openInterest: Math.round(v) });
+  });
+  return { data: data.reverse(), page: 1, pageSize: 1000, totalEntries: data.length };
+}
+
 const routes = [
+  [/^\/apicem\.matbarofex\.com\.ar\/api\/v2\/closing-prices$/, () => a3Cierres()],
+  [/^\/apicem\.matbarofex\.com\.ar\/api\/v2\/market-position-data$/, () => a3Posiciones()],
   [/^\/mercados\.ambito\.com\/riesgopais\/variacion$/, () => ambitoRiesgo()],
   [/^\/open\.bymadata\.com\.ar\/vanoms-be-core\/rest\/api\/bymadata\/free\/cauciones$/, () => bymaCauciones()],
   [/^\/query1\.finance\.yahoo\.com\/v8\/finance\/chart\/([A-Za-z0-9.\-]+)$/, (m) => yahooChart(decodeURIComponent(m[1]))],
