@@ -238,7 +238,67 @@ function gpr() {
   return { __raw: XLSX.write(wb, { type: 'buffer', bookType: 'biff8' }), type: 'application/vnd.ms-excel' };
 }
 
+// FRED: precios al productor de semiconductores (CSV mensual).
+function fredCsv() {
+  const r = rng('fred');
+  const filas = ['observation_date,PCU33443344'];
+  let v = 58;
+  for (let i = 130; i >= 2; i--) {
+    const d = addDays(TAIL_END, -i * 30.4).slice(0, 7) + '-01';
+    v = v * (1 + (r() - 0.5) * 0.01 + (i < 14 ? 0.022 : 0));
+    filas.push(`${d},${v.toFixed(3)}`);
+  }
+  return { __raw: filas.join('\n') + '\n', type: 'text/csv' };
+}
+
+// Banco de Corea (ECOS): cuadros, ítems y series mensuales con nombres en coreano.
+const ECOS_TABLAS = [
+  { STAT_CODE: '401Y015', STAT_NAME: '4.2.1.1. 수입물가지수(기본분류)', CYCLE: 'M', SRCH_YN: 'Y' },
+  { STAT_CODE: '402Y014', STAT_NAME: '4.2.2.1. 수출물가지수(기본분류)', CYCLE: 'M', SRCH_YN: 'Y' },
+  { STAT_CODE: '403Y001', STAT_NAME: '4.2.3.1. 수출물량지수 및 수출금액지수(기본분류)', CYCLE: 'M', SRCH_YN: 'Y' },
+];
+const ECOS_ITEMS = {
+  '402Y014': [
+    { GRP_CODE: 'Group1', ITEM_CODE: '*AA', ITEM_NAME: '총지수', CYCLE: 'M' },
+    { GRP_CODE: 'Group1', ITEM_CODE: '3091AA', ITEM_NAME: 'D램', CYCLE: 'M' },
+    { GRP_CODE: 'Group1', ITEM_CODE: '3092AA', ITEM_NAME: '플래시메모리', CYCLE: 'M' },
+    { GRP_CODE: 'Group2', ITEM_CODE: 'W', ITEM_NAME: '원화기준', CYCLE: 'M' },
+    { GRP_CODE: 'Group2', ITEM_CODE: 'D', ITEM_NAME: '달러기준', CYCLE: 'M' },
+  ],
+  '403Y001': [
+    { GRP_CODE: 'Group1', ITEM_CODE: '*AA', ITEM_NAME: '총지수', CYCLE: 'M' },
+    { GRP_CODE: 'Group1', ITEM_CODE: '309AA', ITEM_NAME: '반도체', CYCLE: 'M' },
+    { GRP_CODE: 'Group2', ITEM_CODE: 'QB', ITEM_NAME: '수출물량지수', CYCLE: 'M' },
+    { GRP_CODE: 'Group2', ITEM_CODE: 'VB', ITEM_NAME: '수출금액지수', CYCLE: 'M' },
+  ],
+};
+function ecos(servicio, resto) {
+  const partes = resto.split('/').filter(Boolean).map(decodeURIComponent);
+  const fila = (rows) => ({ [servicio]: { list_total_count: rows.length, row: rows } });
+  if (servicio === 'StatisticTableList') return fila(ECOS_TABLAS);
+  if (servicio === 'StatisticItemList') return fila(ECOS_ITEMS[partes[0]] ?? []);
+  const [cuadro, , desde, hasta, item1] = partes;
+  const items = (ECOS_ITEMS[cuadro] ?? []).filter((i) => i.GRP_CODE === 'Group1' && (!item1 || i.ITEM_CODE === item1));
+  const variantes = (ECOS_ITEMS[cuadro] ?? []).filter((i) => i.GRP_CODE === 'Group2');
+  const rows = [];
+  for (const it of items) for (const va of variantes) {
+    const r = rng(cuadro + it.ITEM_CODE + va.ITEM_CODE);
+    let v = 80;
+    for (let y = Number(desde.slice(0, 4)); y <= Number(hasta.slice(0, 4)); y++) for (let m = 1; m <= 12; m++) {
+      const t = `${y}${String(m).padStart(2, '0')}`;
+      if (t < desde || t > '202610') continue;
+      const crisis = t >= '202509';
+      const memoria = /D램|플래시/.test(it.ITEM_NAME);
+      v = Math.max(30, v * (1 + (r() - 0.5) * 0.08 + (crisis ? (memoria ? 0.13 : 0.035) : 0)));
+      rows.push({ STAT_CODE: cuadro, ITEM_CODE1: it.ITEM_CODE, ITEM_NAME1: it.ITEM_NAME, ITEM_CODE2: va.ITEM_CODE, ITEM_NAME2: va.ITEM_NAME, UNIT_NAME: '2020=100', TIME: t, DATA_VALUE: v.toFixed(2) });
+    }
+  }
+  return rows.length ? fila(rows) : { RESULT: { CODE: 'INFO-200', MESSAGE: '해당하는 데이터가 없습니다.' } };
+}
+
 const routes = [
+  [/^\/fred\.stlouisfed\.org\/graph\/fredgraph\.csv$/, () => fredCsv()],
+  [/^\/ecos\.bok\.or\.kr\/api\/(StatisticTableList|StatisticItemList|StatisticSearch)\/[^/]+\/json\/kr\/\d+\/\d+\/?(.*)$/, (m) => ecos(m[1], m[2])],
   [/^\/www\.matteoiacoviello\.com\/gpr_files\/data_gpr_daily_recent\.xls$/, () => gpr()],
   [/^\/www\.cboe\.com\/us\/futures\/market_statistics\/settlement\/csv$/, () => cboeSettlement()],
   [/^\/services9\.arcgis\.com\/weJ1QsnbMYJlCHdG\/arcgis\/rest\/services\/Daily_Chokepoints_Data\/FeatureServer\/0\/query$/, (m, url) => portwatch(url)],
