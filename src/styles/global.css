@@ -131,7 +131,7 @@ main { padding-bottom: 48px; }
 .logo svg { flex: none; }
 .nav { display: flex; gap: 2px; margin-left: 8px; }
 .nav a {
-  color: var(--text-2); font-size: 0.9rem; font-weight: 520; padding: 6px 10px; border-radius: 8px; white-space: nowrap;
+  color: var(--text-2); font-size: 0.9rem; font-weight: 520; padding: 6px 8px; border-radius: 8px; white-space: nowrap;
 }
 .nav a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
 .nav a[aria-current='page'] { color: var(--text); background: var(--surface-2); }
@@ -163,7 +163,7 @@ main { padding-bottom: 48px; }
   :root:not([data-theme='light']) .theme-toggle .moon { display: none; }
 }
 .nav-mobile { display: none; }
-@media (max-width: 1099px) {
+@media (max-width: 1239px) {
   .nav { display: none; }
   .nav-mobile {
     display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 0 16px 10px; margin: 0 -16px;
