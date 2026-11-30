@@ -140,8 +140,12 @@ export interface CurvaVix {
 }
 
 async function curvaVix(): Promise<CurvaVix> {
-  for (let atras = 0; atras < 8; atras++) {
-    const f = new Date(Date.now() - atras * 864e5).toISOString().slice(0, 10);
+  // El ajuste del día se publica a la tarde de Chicago: antes de esa hora se usa el día hábil anterior.
+  const inicio = new Date().getUTCHours() >= 23 ? 0 : 1;
+  for (let atras = inicio; atras < inicio + 8; atras++) {
+    const d = new Date(Date.now() - atras * 864e5);
+    if (d.getUTCDay() === 0 || d.getUTCDay() === 6) continue;
+    const f = d.toISOString().slice(0, 10);
     const csv = await fetchText(`https://www.cboe.com/us/futures/market_statistics/settlement/csv?dt=${f}`, { timeoutMs: 10000, retries: 0, headers: UA }).catch(() => '');
     const points: Point[] = csv
       .split(/\r?\n/)
