@@ -2,68 +2,47 @@
 import Logo from './Logo.astro';
 const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/(index)?$/, '') || '/';
 
-// Escritorio: las secciones más visitadas, un menú "Más" con el resto y los accesos destacados.
-const main = [
+// Dos pisos: Argentina y Mundo. En pantallas angostas, dos franjas deslizables.
+type Link = { href: string; label: string; destacado?: boolean; especial?: boolean; alerta?: boolean; tech?: boolean };
+const argentina: Link[] = [
   { href: '/dolar', label: 'Dólar' },
+  { href: '/brecha', label: 'Brecha' },
   { href: '/riesgo-pais', label: 'Riesgo país' },
+  { href: '/inflacion', label: 'Inflación' },
   { href: '/acciones', label: 'Acciones' },
   { href: '/bonos', label: 'Bonos' },
   { href: '/cedears', label: 'CEDEARs' },
-];
-const mas = [
-  { href: '/brecha', label: 'Brecha' },
-  { href: '/inflacion', label: 'Inflación' },
-  { href: '/cauciones', label: 'Cauciones' },
   { href: '/adrs', label: 'ADRs' },
-  { href: '/cripto', label: 'Cripto' },
+  { href: '/cauciones', label: 'Cauciones' },
   { href: '/herramientas/plazo-fijo', label: 'Plazo fijo' },
-];
-const especiales = [
-  { href: '/indicadores', label: '🌎 Indicadores Globales 🌎', especial: true },
-  { href: '/conflictos', label: '🔥 Conflictos', alerta: true },
   { href: '/dolar-futuro', label: 'Dólar futuro', destacado: true },
   { href: '/herramientas/carry-trade', label: 'Carry trade', destacado: true },
 ];
-const mobile = [
-  { href: '/dolar', label: 'Dólar' },
-  ...especiales,
-  { href: '/riesgo-pais', label: 'Riesgo país' },
-  { href: '/brecha', label: 'Brecha' },
-  { href: '/inflacion', label: 'Inflación' },
-  { href: '/acciones', label: 'Acciones' },
-  { href: '/bonos', label: 'Bonos' },
-  { href: '/cauciones', label: 'Cauciones' },
-  { href: '/cedears', label: 'CEDEARs' },
-  { href: '/adrs', label: 'ADRs' },
+const mundo: Link[] = [
+  { href: '/indicadores', label: '🌎 Indicadores Globales 🌎', especial: true },
+  { href: '/conflictos', label: '🔥 Conflictos', alerta: true },
+  { href: '/ram-chips', label: '💾 RAM y Chips', tech: true },
   { href: '/cripto', label: 'Cripto' },
-  { href: '/herramientas/plazo-fijo', label: 'Plazo fijo' },
 ];
-type Link = { href: string; label: string; destacado?: boolean; especial?: boolean; alerta?: boolean };
-const clases = (l: Link) => ({ destacado: l.destacado, especial: l.especial, alerta: l.alerta });
+const pisos = [
+  { nombre: 'Argentina', links: argentina },
+  { nombre: 'Mundo', links: mundo },
+];
+const clases = (l: Link) => ({ destacado: l.destacado, especial: l.especial, alerta: l.alerta, tech: l.tech });
 const isActive = (href: string) => (href === '/dolar' ? path === '/dolar' || path.startsWith('/dolar/') : path === href);
-const masActivo = mas.some((l) => isActive(l.href));
 ---
 <header class="site-header">
   <div class="wrap">
     <div class="header-row">
       <Logo />
-      <nav class="nav" aria-label="Principal">
-        {main.map((l) => (
-          <a href={l.href} aria-current={isActive(l.href) ? 'page' : undefined}>{l.label}</a>
-        ))}
-        <details class="nav-mas" data-nav-mas>
-          <summary class:list={{ activo: masActivo }}>Más<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></summary>
-          <div class="nav-mas-panel">
-            {mas.map((l) => (
-              <a href={l.href} aria-current={isActive(l.href) ? 'page' : undefined}>{l.label}</a>
-            ))}
-          </div>
-        </details>
-        <span class="nav-sep" aria-hidden="true"></span>
-        {especiales.map((l: Link) => (
-          <a href={l.href} class:list={clases(l)} aria-current={isActive(l.href) ? 'page' : undefined}>{l.label}</a>
-        ))}
-      </nav>
+      {pisos.map((p) => (
+        <nav class="nav" aria-label={p.nombre}>
+          <span class="nav-piso" aria-hidden="true">{p.nombre}</span>
+          {p.links.map((l) => (
+            <a href={l.href} class:list={clases(l)} aria-current={isActive(l.href) ? 'page' : undefined}>{l.label}</a>
+          ))}
+        </nav>
+      ))}
       <div class="header-tools">
         <button class="icon-btn theme-toggle" type="button" aria-label="Cambiar tema claro u oscuro" data-theme-toggle>
           <svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
@@ -71,29 +50,20 @@ const masActivo = mas.some((l) => isActive(l.href));
         </button>
       </div>
     </div>
-    <nav class="nav-mobile" aria-label="Secciones">
-      {mobile.map((l: Link) => (
-        <a href={l.href} class:list={clases(l)} aria-current={isActive(l.href) ? 'page' : undefined}>{l.label}</a>
-      ))}
-    </nav>
+    {pisos.map((p) => (
+      <div class="piso-m">
+        <span class="nav-piso" aria-hidden="true">{p.nombre}</span>
+        <nav class="nav-mobile" aria-label={p.nombre}>
+          {p.links.map((l) => (
+            <a href={l.href} class:list={clases(l)} aria-current={isActive(l.href) ? 'page' : undefined}>{l.label}</a>
+          ))}
+        </nav>
+      </div>
+    ))}
   </div>
 </header>
 
 <script>
-  // Menú "Más": se cierra al tocar afuera o con Escape.
-  const mas = document.querySelector<HTMLDetailsElement>('[data-nav-mas]');
-  if (mas) {
-    document.addEventListener('click', (e) => {
-      if (mas.open && !mas.contains(e.target as Node)) mas.open = false;
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && mas.open) {
-        mas.open = false;
-        mas.querySelector('summary')?.focus();
-      }
-    });
-  }
-
   const btn = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
   btn?.addEventListener('click', () => {
     const root = document.documentElement;
