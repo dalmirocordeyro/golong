@@ -6,8 +6,8 @@ import { valorHtml, variacion, variacionHtml } from '../lib/indicadores-fmt';
 import type { ValueFormat } from '../lib/chart';
 import type { Point } from '../lib/types';
 
-/** Datos de cada indicador que viajan en la página: nombre, formato, detalle, símbolo de Yahoo y factor. */
-export type Meta = { n: string; f: ValueFormat; d: string; y: string; k: number };
+/** Datos de cada indicador que viajan en la página: nombre, formato, detalle, símbolo de Yahoo, factor y si es mensual. */
+export type Meta = { n: string; f: ValueFormat; d: string; y: string; k: number; m?: 1 };
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 export const leerJson = <T>(id: string, vacio: T): T => JSON.parse(document.getElementById(id)?.textContent || 'null') ?? vacio;
@@ -133,13 +133,13 @@ export function detalleHistoria(id: string, m: Meta | undefined): Detalle | null
   if (!m) return null;
   return {
     titulo: esc(m.n),
-    subtitulo: `${esc(m.d)}. Cierre diario.`,
-    rangos: ['1m', '3m', '6m', '1a', '5a'],
-    rango: '1a',
+    subtitulo: `${esc(m.d)}. ${m.m ? 'Dato mensual.' : 'Cierre diario.'}`,
+    rangos: m.m ? ['1a', '5a', 'max'] : ['1m', '3m', '6m', '1a', '5a'],
+    rango: m.m ? '5a' : '1a',
     stats: true,
     cfg: async () => {
       const d = await datos(id);
-      return { type: 'line', series: [{ key: id, label: m.n, slot: 1, points: d.points }], format: m.f, area: true, refLine: null, height: 240, range: '1a' };
+      return { type: 'line', series: [{ key: id, label: m.n, slot: 1, points: d.points }], format: m.f, area: true, refLine: null, height: 240, range: m.m ? '5a' : '1a' };
     },
   };
 }
