@@ -1,12 +1,14 @@
-// Indicadores internacionales: volatilidad, dólar global, tasas de EE.UU., índices, materias primas
-// y el tránsito de barcos por el estrecho de Ormuz.
-// - Precios e historia diaria de 5 años: Yahoo Finance (en cada actualización del sitio).
+// Indicadores internacionales: volatilidad, dólar global, tasas de EE.UU., índices, materias primas,
+// acciones de defensa y el índice de riesgo geopolítico.
+// - Precios e historia diaria de 5 años: Yahoo Finance (en cada actualización del sitio;
+//   en el navegador se refrescan cada minuto con /api/cotizaciones, ver worker/index.js).
 // - Curva de futuros del VIX: precios de ajuste de Cboe Futures Exchange.
-// - Ormuz: PortWatch del FMI (cruces diarios de barcos, con unos días de demora).
+// - Riesgo geopolítico: índice GPR diario de Caldara e Iacoviello (se descarga una vez por día).
 // Si una fuente no responde se usa la última copia guardada en .cache (el workflow la conserva).
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { fetchJSON, fetchText } from './upstream';
+import * as XLSX from 'xlsx';
+import { fetchBytes, fetchJSON, fetchText } from './upstream';
 import { addDays, lastBefore } from './series';
 import type { ValueFormat } from './chart';
 import type { Point } from './types';
@@ -14,7 +16,7 @@ import type { Point } from './types';
 const DIR = process.env.MOCK_UPSTREAM ? '.cache/yahoo-mock/ind' : '.cache/yahoo/ind';
 const UA = { 'user-agent': 'Mozilla/5.0 (compatible; dolarahora-build/1.0)' };
 
-export type Grupo = 'macro' | 'indices' | 'materias';
+export type Grupo = 'macro' | 'indices' | 'materias' | 'guerra' | 'riesgo';
 
 interface Def {
   id: string;
@@ -64,10 +66,14 @@ function definiciones(): Def[] {
     // Chicago cotiza en centavos por bushel: 1 tonelada = 36,7437 bushels.
     { id: 'soja', nombre: 'Soja', detalle: 'US$ por tonelada · futuro (Chicago)', grupo: 'materias', yahoo: 'ZS=F', format: 'usd', factor: 0.367437 },
     { id: 'cobre', nombre: 'Cobre', detalle: 'US$ por libra · futuro (COMEX)', grupo: 'materias', yahoo: 'HG=F', format: 'usd' },
+    { id: 'ita', nombre: 'Defensa EE.UU. (ITA)', detalle: 'ETF de empresas aeroespaciales y de defensa', grupo: 'guerra', yahoo: 'ITA', format: 'usd' },
+    { id: 'euad', nombre: 'Defensa Europa (EUAD)', detalle: 'ETF de empresas aeroespaciales y de defensa europeas', grupo: 'guerra', yahoo: 'EUAD', format: 'usd' },
+    { id: 'ttf', nombre: 'Gas natural Europa (TTF)', detalle: 'Euros por MWh · futuro (Ámsterdam)', grupo: 'guerra', yahoo: 'TTF=F', format: 'num' },
+    { id: 'trigo', nombre: 'Trigo', detalle: 'US$ por tonelada · futuro (Chicago)', grupo: 'guerra', yahoo: 'ZW=F', format: 'usd', factor: 0.367437 },
   ];
 }
 
-export interface Indicador extends Omit<Def, 'factor'> {
+export interface Indicador extends Def {
   ultimo: number;
   fecha: string;
   var1d: number | null;
@@ -158,50 +164,63 @@ async function curvaVix(): Promise<CurvaVix> {
   throw new Error('Cboe: sin precios de ajuste de VIX');
 }
 
-// ---- Estrecho de Ormuz: cruces de barcos (PortWatch, FMI) ----
-export interface Ormuz {
-  /** Cruces por día: total y petroleros */
-  total: Point[];
-  tanker: Point[];
-}
+// ---- Riesgo geopolítico: índice GPR diario (Caldara e Iacoviello) ----
+const GPR_URL = 'https://www.matteoiacoviello.com/gpr_files/data_gpr_daily_recent.xls';
 
-async function ormuz(): Promise<Ormuz> {
-  const q = new URLSearchParams({
-    where: "portid='chokepoint6'",
-    outFields: 'date,n_total,n_tanker',
-    orderByFields: 'date DESC',
-    resultRecordCount: '1900',
-    f: 'json',
-  });
-  const j = await fetchJSON<{ features?: { attributes: { date: string | number; n_total: number | null; n_tanker: number | null } }[] }>(
-    `https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query?${q}`,
-    { timeoutMs: 15000, retries: 1 },
-  );
-  const rows = (j.features ?? [])
-    .map((f) => f.attributes)
-    .map((a) => ({ d: typeof a.date === 'number' ? new Date(a.date).toISOString().slice(0, 10) : String(a.date).slice(0, 10), t: a.n_total ?? 0, k: a.n_tanker ?? 0 }))
-    .sort((a, b) => a.d.localeCompare(b.d));
-  if (rows.length < 30) throw new Error('PortWatch: sin datos de Ormuz');
-  return { total: rows.map((r) => [r.d, r.t] as Point), tanker: rows.map((r) => [r.d, r.k] as Point) };
-}
-
-/** Suma por semana (lunes a domingo), con la fecha del lunes. Descarta la semana en curso si está incompleta. */
-export function porSemana(points: Point[]): Point[] {
-  const out = new Map<string, number>();
-  const dias = new Map<string, number>();
-  for (const [d, v] of points) {
-    const dow = (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;
-    const lunes = addDays(d, -dow);
-    out.set(lunes, (out.get(lunes) ?? 0) + v);
-    dias.set(lunes, (dias.get(lunes) ?? 0) + 1);
+/** Promedio de 7 días del índice diario, últimos 10 años. 100 = promedio 1985-2019. */
+async function descargarGpr(): Promise<Point[]> {
+  const wb = XLSX.read(await fetchBytes(GPR_URL, { timeoutMs: 30000, retries: 1, headers: UA }), { type: 'array' });
+  const rows = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true });
+  const h = rows.findIndex((r) => Array.isArray(r) && r.includes('GPRD'));
+  if (h < 0) throw new Error('GPR: no encuentro las columnas');
+  const head = rows[h] as unknown[];
+  const iDay = head.indexOf('DAY');
+  const iMa7 = head.indexOf('GPRD_MA7');
+  const iGpr = head.indexOf('GPRD');
+  const fecha = (v: unknown): string | null => {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+    if (v > 18000000) {
+      const t = String(Math.round(v));
+      return `${t.slice(0, 4)}-${t.slice(4, 6)}-${t.slice(6, 8)}`;
+    }
+    return new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 864e5).toISOString().slice(0, 10);
+  };
+  const desde = addDays(new Date().toISOString().slice(0, 10), -3653);
+  const pts: Point[] = [];
+  for (const r of rows.slice(h + 1)) {
+    if (!Array.isArray(r)) continue;
+    const d = fecha(r[iDay]);
+    const v = typeof r[iMa7] === 'number' ? (r[iMa7] as number) : typeof r[iGpr] === 'number' ? (r[iGpr] as number) : null;
+    if (d && v != null && Number.isFinite(v) && d >= desde) pts.push([d, Math.round(v * 100) / 100]);
   }
-  return [...out.entries()].filter(([k]) => dias.get(k) === 7).map(([k, v]) => [k, v] as Point);
+  pts.sort((a, b) => a[0].localeCompare(b[0]));
+  if (pts.length < 100) throw new Error('GPR: muy pocos datos');
+  return pts;
+}
+
+/** Como conCache, pero solo descarga si la copia guardada tiene más de `horas`. */
+async function conCacheDiaria<T>(nombre: string, horas: number, fn: () => Promise<T>): Promise<T | null> {
+  const file = join(DIR, `${nombre}.json`);
+  let guardada: { at: string; v: T } | null = null;
+  try {
+    guardada = JSON.parse(await readFile(file, 'utf8'));
+  } catch {
+    guardada = null;
+  }
+  if (guardada?.at && Date.now() - Date.parse(guardada.at) < horas * 3600e3) return guardada.v;
+  try {
+    const v = await fn();
+    await writeFile(file, JSON.stringify({ at: new Date().toISOString(), v }));
+    return v;
+  } catch (e) {
+    console.warn(`[indicadores] ${nombre}: ${(e as Error).message}; uso la copia guardada si hay.`);
+    return guardada?.v ?? null;
+  }
 }
 
 export interface DatosIndicadores {
   items: Indicador[];
   vix: CurvaVix | null;
-  ormuz: Ormuz | null;
 }
 
 let memo: Promise<DatosIndicadores> | null = null;
@@ -218,9 +237,8 @@ export function getIndicadores(): Promise<DatosIndicadores> {
         const points = await conCache(d.id, () => descargar(d));
         if (!points?.length) continue;
         const last = points[points.length - 1];
-        const { factor: _f, ...rest } = d;
         items.push({
-          ...rest,
+          ...d,
           ultimo: last[1],
           fecha: last[0],
           var1d: variacion(points, last[0], d.format),
@@ -230,10 +248,18 @@ export function getIndicadores(): Promise<DatosIndicadores> {
         });
       }
     };
-    const [vix, orm] = await Promise.all([conCache('vix-curva', curvaVix), conCache('ormuz', ormuz), Promise.all(Array.from({ length: 4 }, worker))]);
+    const [vix, gpr] = await Promise.all([conCache('vix-curva', curvaVix), conCacheDiaria('gpr', 20, descargarGpr), Promise.all(Array.from({ length: 4 }, worker))]);
     items.sort((a, b) => defs.findIndex((d) => d.id === a.id) - defs.findIndex((d) => d.id === b.id));
-    console.log(`[indicadores] ${items.length}/${defs.length} de Yahoo · curva VIX: ${vix ? 'sí' : 'no'} · Ormuz: ${orm ? 'sí' : 'no'}`);
-    return { items, vix, ormuz: orm };
+    if (gpr?.length) {
+      const last = gpr[gpr.length - 1];
+      items.push({
+        id: 'gpr', nombre: 'Riesgo geopolítico (GPR)', detalle: 'Índice de Caldara e Iacoviello, promedio de 7 días · 100 = promedio 1985-2019',
+        grupo: 'riesgo', yahoo: '', format: 'num', ultimo: last[1], fecha: last[0],
+        var1d: variacion(gpr, last[0], 'num'), var1m: variacion(gpr, addDays(last[0], -30), 'num'), var1a: variacion(gpr, addDays(last[0], -365), 'num'), points: gpr,
+      });
+    }
+    console.log(`[indicadores] ${items.length - (gpr?.length ? 1 : 0)}/${defs.length} de Yahoo · curva VIX: ${vix ? 'sí' : 'no'} · GPR: ${gpr ? 'sí' : 'no'}`);
+    return { items, vix };
   })();
   return memo;
 }
