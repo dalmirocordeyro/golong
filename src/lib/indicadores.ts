@@ -16,7 +16,7 @@ import type { Point } from './types';
 const DIR = process.env.MOCK_UPSTREAM ? '.cache/yahoo-mock/ind' : '.cache/yahoo/ind';
 const UA = { 'user-agent': 'Mozilla/5.0 (compatible; dolarahora-build/1.0)' };
 
-export type Grupo = 'macro' | 'indices' | 'materias' | 'guerra' | 'riesgo';
+export type Grupo = 'macro' | 'indices' | 'materias' | 'guerra' | 'riesgo' | 'chips' | 'chips-precios';
 
 interface Def {
   id: string;
@@ -70,6 +70,13 @@ function definiciones(): Def[] {
     { id: 'euad', nombre: 'Defensa Europa (EUAD)', detalle: 'ETF de empresas aeroespaciales y de defensa europeas', grupo: 'guerra', yahoo: 'EUAD', format: 'usd' },
     { id: 'ttf', nombre: 'Gas natural Europa (TTF)', detalle: 'Euros por MWh · futuro (Ámsterdam)', grupo: 'guerra', yahoo: 'TTF=F', format: 'num' },
     { id: 'trigo', nombre: 'Trigo', detalle: 'US$ por tonelada · futuro (Chicago)', grupo: 'guerra', yahoo: 'ZW=F', format: 'usd', factor: 0.367437 },
+    { id: 'mu', nombre: 'Micron', detalle: 'Memoria DRAM y flash · acción (Nasdaq)', grupo: 'chips', yahoo: 'MU', format: 'usd' },
+    { id: 'hynix', nombre: 'SK Hynix', detalle: 'Memoria DRAM y HBM · acción en wones (Seúl)', grupo: 'chips', yahoo: '000660.KS', format: 'num' },
+    { id: 'samsung', nombre: 'Samsung Electronics', detalle: 'Memoria y chips · acción en wones (Seúl)', grupo: 'chips', yahoo: '005930.KS', format: 'num' },
+    { id: 'sndk', nombre: 'Sandisk', detalle: 'Memoria flash · acción (Nasdaq)', grupo: 'chips', yahoo: 'SNDK', format: 'usd' },
+    { id: 'nvda', nombre: 'Nvidia', detalle: 'Chips para inteligencia artificial · acción (Nasdaq)', grupo: 'chips', yahoo: 'NVDA', format: 'usd' },
+    { id: 'tsm', nombre: 'TSMC', detalle: 'Fabricación de chips · ADR (Nueva York)', grupo: 'chips', yahoo: 'TSM', format: 'usd' },
+    { id: 'sox', nombre: 'Índice de semiconductores (SOX)', detalle: 'Bolsa de Filadelfia', grupo: 'chips', yahoo: '^SOX', format: 'num' },
   ];
 }
 
@@ -237,7 +244,7 @@ async function descargarGpr(): Promise<Point[]> {
 }
 
 /** Como conCache, pero solo descarga si la copia guardada tiene más de `horas`. */
-async function conCacheDiaria<T>(nombre: string, horas: number, fn: () => Promise<T>): Promise<T | null> {
+export async function conCacheDiaria<T>(nombre: string, horas: number, fn: () => Promise<T>): Promise<T | null> {
   const file = join(DIR, `${nombre}.json`);
   let guardada: { at: string; v: T } | null = null;
   try {
