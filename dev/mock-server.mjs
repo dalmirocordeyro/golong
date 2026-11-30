@@ -197,12 +197,34 @@ function a3Posiciones() {
   return { data: data.reverse(), page: 1, pageSize: 1000, totalEntries: data.length };
 }
 
+// Cboe: precios de ajuste de futuros (CSV). PortWatch: cruces diarios por Ormuz.
+function cboeSettlement() {
+  const r = rng('vx');
+  const filas = ['Product,Symbol,Expiration Date,Price', 'VX,VX40/V6,2026-09-30,19.5'];
+  const meses = ['V6', 'X6', 'Z6', 'F7', 'G7', 'H7', 'J7', 'K7'];
+  meses.forEach((m, i) => filas.push(`VX,VX/${m},${addDays('2026-10-21', i * 30)},${(18 + i * 0.6 + r()).toFixed(4)}`));
+  filas.push('VXM,VXM/V6,2026-10-21,18.4');
+  return { __raw: filas.join('\r\n') + '\r\n', type: 'text/csv' };
+}
+function portwatch() {
+  const r = rng('hormuz');
+  const features = [];
+  for (let i = 0; i < 900; i++) {
+    const d = addDays(TAIL_END, -i - 5);
+    const total = Math.round(i < 120 ? 3 + r() * 4 : 95 + r() * 30);
+    features.push({ attributes: { date: d, n_total: total, n_tanker: Math.round(total * (0.35 + r() * 0.15)) } });
+  }
+  return { features };
+}
+
 const routes = [
+  [/^\/www\.cboe\.com\/us\/futures\/market_statistics\/settlement\/csv$/, () => cboeSettlement()],
+  [/^\/services9\.arcgis\.com\/weJ1QsnbMYJlCHdG\/arcgis\/rest\/services\/Daily_Chokepoints_Data\/FeatureServer\/0\/query$/, () => portwatch()],
   [/^\/apicem\.matbarofex\.com\.ar\/api\/v2\/closing-prices$/, () => a3Cierres()],
   [/^\/apicem\.matbarofex\.com\.ar\/api\/v2\/market-position-data$/, () => a3Posiciones()],
   [/^\/mercados\.ambito\.com\/riesgopais\/variacion$/, () => ambitoRiesgo()],
   [/^\/open\.bymadata\.com\.ar\/vanoms-be-core\/rest\/api\/bymadata\/free\/cauciones$/, () => bymaCauciones()],
-  [/^\/query1\.finance\.yahoo\.com\/v8\/finance\/chart\/([A-Za-z0-9.\-]+)$/, (m) => yahooChart(decodeURIComponent(m[1]))],
+  [/^\/query1\.finance\.yahoo\.com\/v8\/finance\/chart\/([A-Za-z0-9.\-%^=]+)$/, (m) => yahooChart(decodeURIComponent(m[1]))],
   [/^\/dolarapi\.com\/v1\/dolares$/, () => fx.dol],
   [/^\/dolarapi\.com\/v1\/cotizaciones$/, () => fx.cot],
   [/^\/api\.argentinadatos\.com\/v1\/cotizaciones\/dolares\/([a-z]+)$/, (m) => dollarHistory(m[1])],
@@ -229,8 +251,13 @@ http.createServer((req, res) => {
   for (const [re, fn] of routes) {
     const m = url.pathname.match(re);
     if (m) {
+      const out = fn(m);
+      if (out && out.__raw != null) {
+        res.writeHead(200, { 'content-type': out.type, 'access-control-allow-origin': '*' });
+        return res.end(out.__raw);
+      }
       res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-      return res.end(JSON.stringify(fn(m)));
+      return res.end(JSON.stringify(out));
     }
   }
   res.writeHead(404); res.end('not mocked: ' + url.pathname);
