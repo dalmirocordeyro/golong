@@ -6,7 +6,7 @@ import { LETRAS, LETRA_INFO } from '../content/letras';
 import { arDateKey } from './format';
 import { compactHistory, lastBefore } from './series';
 import { AMBITO_RIESGO_URL, BYMA_CAUCIONES_BODY, BYMA_CAUCIONES_URL, COINGECKO_URL, normalizeCauciones, normalizeCrypto, parseAmbitoRiesgo, type BymaCaucion, type CgRow } from './sources-client';
-import type { Bond, Caucion, ComprasBcra, Crypto, Dollar, DollarSlug, FxRate, Inflacion, Letra, PlazoFijo, Point, Quote, Riesgo } from './types';
+import type { Bond, Caucion, ComprasBcra, Crypto, Dollar, DollarSlug, FuturoDolar, Futuros, FxRate, Inflacion, Letra, PlazoFijo, Point, Quote, Riesgo } from './types';
 
 // ── DolarApi.com + ArgentinaDatos (historial) ───────────────
 
@@ -329,4 +329,55 @@ export async function fetchCauciones(): Promise<Caucion[]> {
   const c = normalizeCauciones(Array.isArray(rows) ? rows : []);
   if (!c.length) throw new Error('BYMA: no hay cauciones operadas');
   return c;
+}
+
+// Futuros de dólar de A3 Mercados (ex Matba Rofex), desde su Centro de Estadísticas de Mercado.
+// Datos al cierre de cada rueda: ajuste, volumen, tasa implícita e interés abierto por posición.
+const A3_CEM = 'https://apicem.matbarofex.com.ar/api/v2/';
+const MESES_A3 = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+
+interface A3Cierre {
+  dateTime: string; symbol: string; settlement: number; openInterest: number | null; openInterestChange: number | null;
+  change: number | null; changePercent: number | null; volume: number | null; impliedRate: number | null; optionType: string | null;
+}
+
+export async function fetchFuturos(): Promise<Futuros> {
+  const dia = (atras: number) => new Date(Date.now() - atras * 864e5).toISOString().slice(0, 10);
+  const [cierres, posiciones] = await Promise.all([
+    fetchJSON<{ data: A3Cierre[] }>(`${A3_CEM}closing-prices?product=DLR&from=${dia(14)}&to=${dia(0)}&market=ROFX&pageSize=1000`),
+    fetchJSON<{ data: { date: string; openInterest: number | null }[] }>(
+      `${A3_CEM}market-position-data?from=${dia(400)}&to=${dia(0)}&segment=Monedas&product=DLR&mdentrytype=OI&groupBy=DD&divideByProduct=false&market=ROFX&pageSize=1000`,
+    ).catch(() => ({ data: [] })),
+  ]);
+  const fut = (cierres.data ?? []).filter((r) => !r.optionType && /^DLR\d{6}$/.test(r.symbol));
+  if (!fut.length) throw new Error('A3: sin futuros de dólar');
+  const fecha = fut.reduce((a, r) => (r.dateTime > a ? r.dateTime : a), '').slice(0, 10);
+  const contratos: FuturoDolar[] = fut
+    .filter((r) => r.dateTime.slice(0, 10) === fecha)
+    .map((r) => {
+      const m = Number(r.symbol.slice(3, 5));
+      const y = r.symbol.slice(5);
+      const mes = `${y}-${String(m).padStart(2, '0')}`;
+      // La tasa implícita no dice mucho en la última semana antes del vencimiento.
+      const finDeMes = new Date(Date.UTC(Number(y), m, 0));
+      const dias = (finDeMes.getTime() - new Date(fecha + 'T00:00:00Z').getTime()) / 864e5;
+      return {
+        symbol: `DLR/${MESES_A3[m - 1]}${y.slice(2)}`,
+        mes,
+        ajuste: r.settlement,
+        variacion: r.change,
+        varPct: r.changePercent,
+        tna: dias >= 7 && r.impliedRate != null ? Math.round(r.impliedRate * 100) / 100 : null,
+        volumen: r.volume ?? 0,
+        ia: r.openInterest ?? 0,
+        iaVar: r.openInterestChange,
+      };
+    })
+    .filter((c) => c.ia > 0 || c.volumen > 0)
+    .sort((a, b) => a.mes.localeCompare(b.mes));
+  const iaHistory: Point[] = (posiciones.data ?? [])
+    .filter((r) => r.openInterest != null && r.openInterest > 0)
+    .map((r) => [r.date.slice(0, 10), r.openInterest as number] as Point)
+    .sort((a, b) => a[0].localeCompare(b[0]));
+  return { fecha, contratos, iaHistory };
 }
