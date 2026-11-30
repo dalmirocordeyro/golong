@@ -1,0 +1,323 @@
+---
+import Base from '../layouts/Base.astro';
+import StatTile from '../components/StatTile.astro';
+import LineChart from '../components/LineChart.astro';
+import { getIndicadores, porSemana, type Grupo, type Indicador } from '../lib/indicadores';
+import { addDays } from '../lib/series';
+import { dmy, num, price, signedNum, pct } from '../lib/format';
+import type { ValueFormat } from '../lib/chart';
+import type { Point } from '../lib/types';
+
+const { items, vix, ormuz } = await getIndicadores();
+
+const GRUPOS: { id: Grupo; titulo: string }[] = [
+  { id: 'macro', titulo: 'Volatilidad, dólar global y tasas' },
+  { id: 'indices', titulo: 'Índices de EE.UU.' },
+  { id: 'materias', titulo: 'Materias primas' },
+];
+
+const valor = (v: number, f: ValueFormat) =>
+  f === 'usd' ? `US$&nbsp;${price(v, 2)}` : f === 'pct' ? `${num(v, 3)}%` : num(v, 2);
+const variacion = (v: number | null, f: ValueFormat) => {
+  if (v == null) return '—';
+  const dir = v > 0.0001 ? 'up' : v < -0.0001 ? 'down' : 'flat';
+  const txt = f === 'pct' ? `${signedNum(v, 2)} pp` : pct(v);
+  return `<span class="delta plain" data-dir="${dir}"><span class="dv">${txt}</span></span>`;
+};
+
+// Futuro del VIX: el contrato mensual más cercano; al tocarlo se ve la curva de vencimientos.
+const vixFrente = vix?.points[0] ?? null;
+const vixSpot = items.find((i) => i.id === 'vix');
+
+const meta = Object.fromEntries(items.map((i) => [i.id, { n: i.nombre, f: i.format, d: i.detalle }]));
+const metaJson = JSON.stringify(meta).replace(/</g, '\\u003c');
+const vixJson = JSON.stringify(vix).replace(/</g, '\\u003c');
+const fechaYahoo = items.reduce((a, i) => (i.fecha > a ? i.fecha : a), '');
+
+// Ormuz
+const suma = (pts: Point[], desde: string, hasta: string) => pts.filter((p) => p[0] > desde && p[0] <= hasta).reduce((a, p) => a + p[1], 0);
+const oUlt = ormuz ? ormuz.total[ormuz.total.length - 1] : null;
+const oUltTanker = ormuz ? ormuz.tanker[ormuz.tanker.length - 1] : null;
+const o7 = ormuz && oUlt ? { t: suma(ormuz.total, addDays(oUlt[0], -7), oUlt[0]), k: suma(ormuz.tanker, addDays(oUlt[0], -7), oUlt[0]) } : null;
+const oAnio = ormuz && oUlt ? { t: suma(ormuz.total, addDays(oUlt[0], -372), addDays(oUlt[0], -365)), k: suma(ormuz.tanker, addDays(oUlt[0], -372), addDays(oUlt[0], -365)) } : null;
+---
+<Base title="Indicadores interesantes: VIX, dólar global, tasas, índices y materias primas" description="VIX y sus futuros, índice dólar, tasa del bono a 10 años de EE.UU., S&P 500, Nasdaq, Dow Jones, oro, petróleo, soja, cobre y el tránsito de barcos por el estrecho de Ormuz." crumbs={[{ label: 'Indicadores', href: '/indicadores' }]}>
+  <section class="page-head">
+    <h1>Indicadores interesantes</h1>
+    <p class="lead">Volatilidad, dólar global, tasas, índices de EE.UU. y materias primas. Tocá cualquier fila para ver su gráfico.{fechaYahoo && <> Último dato: {dmy(fechaYahoo)}.</>}</p>
+  </section>
+
+  {GRUPOS.map((g) => {
+    const rows = items.filter((i) => i.grupo === g.id);
+    if (!rows.length) return null;
+    return (
+      <section class="section card">
+        <h2 class="card-title">{g.titulo}</h2>
+        <div class="tbl-wrap">
+          <table class="tbl" data-ind-tabla>
+            <caption class="visually-hidden">{g.titulo}</caption>
+            <thead><tr><th scope="col" style="text-align:left">Indicador</th><th scope="col">Último</th><th scope="col">Día</th><th scope="col" class="opt">1 mes</th><th scope="col" class="opt">1 año</th></tr></thead>
+            <tbody>
+              {rows.map((i: Indicador) => (
+                <>
+                  <tr data-ind={i.id}>
+                    <th scope="row" style="text-align:left"><b>{i.nombre}</b><br /><span class="muted" style="font-size:.8rem;font-weight:400">{i.detalle}</span></th>
+                    <td class="num" set:html={valor(i.ultimo, i.format)} />
+                    <td class="num" set:html={variacion(i.var1d, i.format)} />
+                    <td class="num opt" set:html={variacion(i.var1m, i.format)} />
+                    <td class="num opt" set:html={variacion(i.var1a, i.format)} />
+                  </tr>
+                  {i.id === 'vix' && vix && vixFrente && (
+                    <tr data-ind="vix-fut">
+                      <th scope="row" style="text-align:left"><b>VIX, futuros</b><br /><span class="muted" style="font-size:.8rem;font-weight:400">Vencimiento más cercano: {dmy(vixFrente[0])} · Cboe</span></th>
+                      <td class="num">{num(vixFrente[1], 2)}</td>
+                      <td class="num" colspan="3" style="text-align:right"><span class="muted" style="font-size:.82rem">{vixSpot ? `${vixFrente[1] >= vixSpot.ultimo ? 'Por encima' : 'Por debajo'} del VIX · ` : ''}tocá para ver la curva</span></td>
+                    </tr>
+                  )}
+                </>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    );
+  })}
+
+  {items.length > 1 && (
+    <section class="section card" data-comparar>
+      <div class="chart-toolbar">
+        <div>
+          <h2 class="card-title" style="margin:0">Comparar indicadores</h2>
+          <p class="muted" style="font-size:.86rem;margin:2px 0 0">Elegí hasta cuatro. Cada curva arranca en 100 al inicio del período, para ver cómo se mueven unas contra otras.</p>
+        </div>
+        <div class="seg" role="group" aria-label="Período de la comparación">
+          <button type="button" data-cmp-range="3m" aria-pressed="false">3M</button>
+          <button type="button" data-cmp-range="6m" aria-pressed="false">6M</button>
+          <button type="button" data-cmp-range="1a" aria-pressed="true">1A</button>
+          <button type="button" data-cmp-range="5a" aria-pressed="false">5A</button>
+        </div>
+      </div>
+      <div class="chips" role="group" aria-label="Indicadores a comparar">
+        {items.map((i) => <button type="button" class="chip" data-cmp={i.id} aria-pressed={i.id === 'spx' || i.id === 'vix' ? 'true' : 'false'}>{i.nombre}</button>)}
+      </div>
+      <div data-cmp-chart><p class="muted hist-msg">Cargando…</p></div>
+    </section>
+  )}
+
+  <section class="section">
+    <h2>Estrecho de Ormuz</h2>
+    <p class="muted" style="margin-top:4px">Barcos que cruzaron el estrecho, según el seguimiento satelital de PortWatch (FMI). Se publica con algunos días de demora.</p>
+    {ormuz && oUlt && o7 ? (
+      <>
+        <div class="grid g-3">
+          <StatTile label={`Último dato · ${dmy(oUlt[0])}`} note={`${num(oUltTanker?.[1] ?? 0, 0)} petroleros`}>{num(oUlt[1], 0)} <small>barcos</small></StatTile>
+          <StatTile label="Últimos 7 días" note={`${num(o7.k, 0)} petroleros`}>{num(o7.t, 0)} <small>barcos</small></StatTile>
+          {oAnio && oAnio.t > 0 && <StatTile label="Misma semana, hace un año" note={`${num(oAnio.k, 0)} petroleros`}>{num(oAnio.t, 0)} <small>barcos</small></StatTile>}
+        </div>
+        <div class="section">
+          <LineChart
+            title="Cruces por semana"
+            subtitle="Cantidad de barcos por semana (lunes a domingo)."
+            label="Gráfico de barcos que cruzaron el estrecho de Ormuz por semana"
+            series={[
+              { key: 'total', label: 'Todos los barcos', slot: 1, points: porSemana(ormuz.total) },
+              { key: 'tanker', label: 'Petroleros', slot: 2, points: porSemana(ormuz.tanker) },
+            ]}
+            format="int"
+            range="1a"
+            ranges={['6m', '1a', '5a']}
+            area={false}
+          />
+        </div>
+      </>
+    ) : (
+      <div class="card"><p class="muted" style="margin:0">Sin datos por ahora.</p></div>
+    )}
+  </section>
+
+  <p class="tbl-foot">Fuentes: Yahoo Finance (precios con demora), Cboe Futures Exchange (futuros del VIX) y PortWatch del FMI (Ormuz). El precio de la soja se pasa de centavos por bushel a dólares por tonelada.</p>
+
+  <script id="ind-meta" type="application/json" set:html={metaJson} />
+  <script id="vix-curva" type="application/json" set:html={vixJson} />
+</Base>
+
+<script>
+  import { mount } from '../scripts/charts';
+  import { RANGES, sliceRange } from '../lib/series';
+  import { dmy } from '../lib/format';
+  import type { Point } from '../lib/types';
+
+  type Meta = { n: string; f: string; d: string };
+  const meta: Record<string, Meta> = JSON.parse(document.getElementById('ind-meta')?.textContent || '{}');
+  const vix: { fecha: string; points: Point[] } | null = JSON.parse(document.getElementById('vix-curva')?.textContent || 'null');
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const cache = new Map<string, Promise<{ points: Point[] }>>();
+  const datos = (id: string) => {
+    if (!cache.has(id)) {
+      cache.set(id, fetch(`/data/ind/${encodeURIComponent(id)}.json`).then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      }));
+    }
+    const p = cache.get(id)!;
+    p.catch(() => cache.delete(id));
+    return p;
+  };
+
+  function tarjeta(titulo: string, subtitulo: string, rangos: string[], conStats: boolean) {
+    const seg = rangos.length
+      ? `<div class="seg" role="group" aria-label="Período del gráfico">${rangos
+          .map((r) => `<button type="button" data-range="${r}" aria-pressed="${r === '1a' ? 'true' : 'false'}">${r.toUpperCase()}</button>`)
+          .join('')}</div>`
+      : '';
+    const stats = conStats
+      ? `<div class="chart-stats" data-chart-stats>
+          <div><span>Variación del período</span><b data-k="chg">—</b></div>
+          <div><span>Máximo · <span data-k="maxd">—</span></span><b data-k="max">—</b></div>
+          <div><span>Mínimo · <span data-k="mind">—</span></span><b data-k="min">—</b></div>
+          <div><span>Al inicio del período</span><b data-k="first">—</b></div>
+        </div>`
+      : '';
+    return `<div class="chart-card" data-chart>
+      <div class="chart-toolbar"><div><h3>${titulo}</h3><p class="muted">${subtitulo}</p></div>${seg}</div>
+      <div class="chart" tabindex="0" role="img" aria-label="${titulo}. Usá las flechas para recorrer los valores."><p class="muted hist-msg">Cargando…</p></div>
+      ${stats}
+    </div>`;
+  }
+
+  function activar(card: HTMLElement, cfg: object) {
+    const s = document.createElement('script');
+    s.type = 'application/json';
+    s.textContent = JSON.stringify(cfg);
+    card.append(s);
+    mount(card);
+  }
+
+  // ---- Gráfico de cada fila ----
+  let abierta: { tr: HTMLTableRowElement; detalle: HTMLTableRowElement; ro: ResizeObserver } | null = null;
+  function cerrar() {
+    if (!abierta) return;
+    abierta.ro.disconnect();
+    abierta.detalle.remove();
+    abierta.tr.classList.remove('open');
+    abierta.tr.setAttribute('aria-expanded', 'false');
+    abierta = null;
+  }
+
+  function abrir(tr: HTMLTableRowElement, id: string) {
+    const wrap = tr.closest<HTMLElement>('.tbl-wrap')!;
+    const detalle = document.createElement('tr');
+    detalle.className = 'hist-row';
+    const td = document.createElement('td');
+    td.colSpan = 5;
+    const box = document.createElement('div');
+    box.className = 'hist-box';
+    const esCurva = id === 'vix-fut';
+    box.innerHTML = esCurva
+      ? tarjeta('VIX: curva de futuros', `Precio de ajuste de cada vencimiento mensual${vix ? `, al cierre del ${dmy(vix.fecha)}` : ''}.`, [], false)
+      : tarjeta(esc(meta[id]?.n ?? id), `${esc(meta[id]?.d ?? '')}. Cierre diario.`, ['1m', '3m', '6m', '1a', '5a'], true);
+    td.append(box);
+    detalle.append(td);
+    tr.after(detalle);
+    tr.classList.add('open');
+    tr.setAttribute('aria-expanded', 'true');
+    const ajustar = () => {
+      const cs = getComputedStyle(wrap);
+      box.style.width = `${wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)}px`;
+    };
+    const ro = new ResizeObserver(ajustar);
+    ro.observe(wrap);
+    ajustar();
+    abierta = { tr, detalle, ro };
+    const card = box.querySelector<HTMLElement>('[data-chart]')!;
+    if (esCurva) {
+      if (vix) activar(card, { type: 'line', series: [{ key: 'vx', label: 'VIX futuros', slot: 1, points: vix.points }], format: 'num', area: false, refLine: null, height: 240, range: 'max' });
+      return;
+    }
+    datos(id).then(
+      (d) => {
+        if (abierta?.tr !== tr) return;
+        activar(card, { type: 'line', series: [{ key: id, label: meta[id]?.n ?? id, slot: 1, points: d.points }], format: meta[id]?.f ?? 'num', area: true, refLine: null, height: 240, range: '1a' });
+      },
+      () => {
+        const msg = card.querySelector('.hist-msg');
+        if (msg) msg.textContent = 'No se pudo cargar el gráfico. Probá de nuevo más tarde.';
+      },
+    );
+  }
+
+  document.querySelectorAll<HTMLTableRowElement>('[data-ind-tabla] tr[data-ind]').forEach((tr) => {
+    const id = tr.dataset.ind!;
+    tr.classList.add('has-hist');
+    tr.tabIndex = 0;
+    tr.setAttribute('aria-expanded', 'false');
+    const alternar = () => {
+      const estaba = abierta?.tr === tr;
+      cerrar();
+      if (!estaba) abrir(tr, id);
+    };
+    tr.addEventListener('click', alternar);
+    tr.addEventListener('keydown', (e) => {
+      if (e.target !== tr || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      alternar();
+    });
+  });
+
+  // ---- Comparación (base 100) ----
+  const cmp = document.querySelector<HTMLElement>('[data-comparar]');
+  if (cmp) {
+    const host = cmp.querySelector<HTMLElement>('[data-cmp-chart]')!;
+    let elegidos = [...cmp.querySelectorAll<HTMLButtonElement>('[data-cmp][aria-pressed="true"]')].map((b) => b.dataset.cmp!);
+    let rango = '1a';
+    let turno = 0;
+
+    const dibujar = async () => {
+      const mio = ++turno;
+      cmp.querySelectorAll<HTMLButtonElement>('[data-cmp]').forEach((b) => {
+        const i = elegidos.indexOf(b.dataset.cmp!);
+        b.setAttribute('aria-pressed', i >= 0 ? 'true' : 'false');
+        b.className = `chip${i >= 0 ? ` s${i + 1}` : ''}`;
+      });
+      cmp.querySelectorAll<HTMLButtonElement>('[data-cmp-range]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.cmpRange === rango ? 'true' : 'false'));
+      if (!elegidos.length) {
+        host.innerHTML = '<p class="muted hist-msg">Elegí al menos un indicador.</p>';
+        return;
+      }
+      let series;
+      try {
+        const ds = await Promise.all(elegidos.map((id) => datos(id)));
+        if (mio !== turno) return;
+        const dias = RANGES.find((r) => r.id === rango)?.days ?? 366;
+        // Todas arrancan el mismo día: el más reciente de los inicios.
+        const cortes = ds.map((d) => sliceRange(d.points, dias));
+        const desde = cortes.reduce((a, c) => (c[0] && c[0][0] > a ? c[0][0] : a), '');
+        series = cortes.map((c, i) => {
+          const pts = c.filter((p) => p[0] >= desde);
+          const base = pts[0]?.[1] || 1;
+          return { key: elegidos[i], label: meta[elegidos[i]]?.n ?? elegidos[i], slot: i + 1, points: pts.map((p) => [p[0], Math.round((p[1] / base) * 10000) / 100] as Point) };
+        });
+      } catch {
+        host.innerHTML = '<p class="muted hist-msg">No se pudo cargar la comparación. Probá de nuevo más tarde.</p>';
+        return;
+      }
+      host.innerHTML = `<div class="chart-card" data-chart>
+        <div class="legend">${series.map((s) => `<span class="s${s.slot}"><i></i>${esc(s.label)}</span>`).join('')}</div>
+        <div class="chart" tabindex="0" role="img" aria-label="Comparación de indicadores, base 100. Usá las flechas para recorrer los valores."></div>
+      </div>`;
+      activar(host.querySelector<HTMLElement>('[data-chart]')!, { type: 'line', series, format: 'num', area: false, refLine: 100, height: 300, range: 'max' });
+    };
+
+    cmp.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+      if (!b) return;
+      if (b.dataset.cmpRange) rango = b.dataset.cmpRange;
+      else if (b.dataset.cmp) {
+        const id = b.dataset.cmp;
+        elegidos = elegidos.includes(id) ? elegidos.filter((x) => x !== id) : [...elegidos, id].slice(-4);
+      } else return;
+      dibujar();
+    });
+    dibujar();
+  }
+</script>
