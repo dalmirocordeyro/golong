@@ -1,0 +1,176 @@
+---
+import Base from '../layouts/Base.astro';
+import StatTile from '../components/StatTile.astro';
+import LineChart from '../components/LineChart.astro';
+import { getIndicadores, type Indicador } from '../lib/indicadores';
+import { getPasos } from '../lib/conflictos';
+import { valorHtml, variacionHtml } from '../lib/indicadores-fmt';
+import { addDays, compactHistory, lastBefore } from '../lib/series';
+import { dmy, num } from '../lib/format';
+
+const [{ items }, pasos] = await Promise.all([getIndicadores(), getPasos()]);
+const porId = new Map(items.map((i) => [i.id, i]));
+
+const gpr = porId.get('gpr');
+const gprMes = gpr ? lastBefore(gpr.points, addDays(gpr.fecha, -30)) : null;
+const gprAnio = gpr ? lastBefore(gpr.points, addDays(gpr.fecha, -365)) : null;
+const gprMax = gpr ? gpr.points.reduce((a, p) => (p[1] > a[1] ? p : a), gpr.points[0]) : null;
+
+const MERCADO = ['ita', 'euad', 'oro', 'brent', 'ttf', 'trigo'];
+const mercado = MERCADO.map((id) => porId.get(id)).filter((i): i is Indicador => !!i);
+const COMPARAR = ['gpr', 'ita', 'euad', 'oro', 'brent', 'ttf', 'trigo', 'vix', 'spx'];
+const comparar = COMPARAR.map((id) => porId.get(id)).filter((i): i is Indicador => !!i);
+const PREVIOS = ['gpr', 'oro', 'ita'];
+
+const fechaPasos = pasos.reduce((a, p) => (p.fecha > a ? p.fecha : a), '');
+const varAnual = (a: number, b: number | null) => (b ? (a / b - 1) * 100 : null);
+
+const meta = Object.fromEntries(comparar.map((i) => [i.id, { n: i.nombre, f: i.format, d: i.detalle, y: i.yahoo, k: i.factor ?? 1 }]));
+const metaJson = JSON.stringify(meta).replace(/</g, '\\u003c');
+const pasosJson = JSON.stringify(Object.fromEntries(pasos.map((p) => [p.slug, { n: p.nombre, t: p.semanal, k: p.semanalTanker }]))).replace(/</g, '\\u003c');
+---
+<Base title="Conflictos y zonas calientes: riesgo geopolítico, rutas marítimas y mercado de guerra" description="Índice de riesgo geopolítico, barcos que cruzan Ormuz, Bab el-Mandeb, Suez, el Bósforo, Kerch y Taiwán, y precios de defensa, oro, petróleo, gas y trigo, con gráficos." crumbs={[{ label: 'Conflictos y zonas calientes', href: '/conflictos' }]}>
+  <section class="page-head">
+    <h1>Conflictos y zonas calientes</h1>
+    <p class="lead">Riesgo geopolítico, tránsito de barcos por los pasos marítimos en zonas de conflicto y precios que se mueven con las guerras. Tocá cualquier fila para ver su gráfico.</p>
+    <div class="status-line"><span data-ind-vivo hidden></span></div>
+  </section>
+
+  <section class="section">
+    <h2>Riesgo geopolítico</h2>
+    <p class="muted" style="margin-top:4px">Índice GPR de Caldara e Iacoviello: mide cuánto hablan de guerras, amenazas y ataques los principales diarios. 100 = promedio 1985-2019.</p>
+    {gpr ? (
+      <>
+        <div class="grid g-3">
+          <StatTile label={`Promedio de 7 días · ${dmy(gpr.fecha)}`}>{num(gpr.ultimo, 0)}</StatTile>
+          {gprMes && <StatTile label={`Hace un mes · ${dmy(gprMes[0])}`}>{num(gprMes[1], 0)}</StatTile>}
+          {gprAnio && <StatTile label={`Hace un año · ${dmy(gprAnio[0])}`} note={gprMax ? `Máximo de los últimos 10 años: ${num(gprMax[1], 0)} (${dmy(gprMax[0])})` : undefined}>{num(gprAnio[1], 0)}</StatTile>}
+        </div>
+        <div class="section">
+          <LineChart
+            title="Índice de riesgo geopolítico"
+            subtitle="Promedio de 7 días del índice diario."
+            label="Gráfico del índice de riesgo geopolítico"
+            series={[{ key: 'gpr', label: 'Riesgo geopolítico', slot: 1, points: compactHistory(gpr.points, 800, 10) }]}
+            format="num"
+            range="1a"
+            ranges={['3m', '6m', '1a', '5a', 'max']}
+            refLine={100}
+          />
+        </div>
+      </>
+    ) : (
+      <div class="card"><p class="muted" style="margin:0">Sin datos por ahora.</p></div>
+    )}
+  </section>
+
+  <section class="section card">
+    <h2 class="card-title">Rutas marítimas en zonas de conflicto</h2>
+    <p class="muted" style="font-size:.86rem;margin:-4px 0 10px">Barcos que cruzaron cada paso, según el seguimiento satelital de PortWatch (FMI).{fechaPasos && <> Datos al {dmy(fechaPasos)}; se publican con algunos días de demora.</>}</p>
+    {pasos.length ? (
+      <div class="tbl-wrap">
+        <table class="tbl" data-ind-tabla>
+          <caption class="visually-hidden">Barcos por paso marítimo</caption>
+          <thead><tr><th scope="col" style="text-align:left">Paso</th><th scope="col">Últimos 7 días</th><th scope="col" class="opt">Petroleros</th><th scope="col">Hace un año</th><th scope="col">Variación</th></tr></thead>
+          <tbody>
+            {pasos.map((p) => (
+              <tr data-ind={`paso-${p.slug}`}>
+                <th scope="row" style="text-align:left"><b>{p.nombre}</b><br /><span class="muted" style="font-size:.8rem;font-weight:400">{p.zona}</span></th>
+                <td class="num">{num(p.u7, 0)}</td>
+                <td class="num opt">{num(p.u7Tanker, 0)}</td>
+                <td class="num">{p.a1 != null ? num(p.a1, 0) : '—'}</td>
+                <td class="num" set:html={variacionHtml(varAnual(p.u7, p.a1), 'num')} />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ) : (
+      <p class="muted" style="margin:0">Sin datos por ahora.</p>
+    )}
+  </section>
+
+  {mercado.length > 0 && (
+    <section class="section card">
+      <h2 class="card-title">Mercado de guerra</h2>
+      <div class="tbl-wrap">
+        <table class="tbl" data-ind-tabla>
+          <caption class="visually-hidden">Mercado de guerra</caption>
+          <thead><tr><th scope="col" style="text-align:left">Activo</th><th scope="col">Último</th><th scope="col">Día</th><th scope="col" class="opt">1 mes</th><th scope="col" class="opt">1 año</th></tr></thead>
+          <tbody>
+            {mercado.map((i) => (
+              <tr data-ind={i.id}>
+                <th scope="row" style="text-align:left"><b>{i.nombre}</b><br /><span class="muted" style="font-size:.8rem;font-weight:400">{i.detalle}</span></th>
+                <td class="num" data-v="ultimo" data-n={i.ultimo} set:html={valorHtml(i.ultimo, i.format)} />
+                <td class="num" data-v="dia" set:html={variacionHtml(i.var1d, i.format)} />
+                <td class="num opt" set:html={variacionHtml(i.var1m, i.format)} />
+                <td class="num opt" set:html={variacionHtml(i.var1a, i.format)} />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+
+  {comparar.length > 1 && (
+    <section class="section card" data-comparar>
+      <div class="chart-toolbar">
+        <div>
+          <h2 class="card-title" style="margin:0">Comparar</h2>
+          <p class="muted" style="font-size:.86rem;margin:2px 0 0">Elegí hasta cuatro. Cada curva arranca en 100 al inicio del período.</p>
+        </div>
+        <div class="seg" role="group" aria-label="Período de la comparación">
+          <button type="button" data-cmp-range="3m" aria-pressed="false">3M</button>
+          <button type="button" data-cmp-range="6m" aria-pressed="false">6M</button>
+          <button type="button" data-cmp-range="1a" aria-pressed="true">1A</button>
+          <button type="button" data-cmp-range="5a" aria-pressed="false">5A</button>
+        </div>
+      </div>
+      <div class="chips" role="group" aria-label="Indicadores a comparar">
+        {comparar.map((i) => <button type="button" class="chip" data-cmp={i.id} aria-pressed={PREVIOS.includes(i.id) ? 'true' : 'false'}>{i.nombre}</button>)}
+      </div>
+      <div data-cmp-chart><p class="muted hist-msg">Cargando…</p></div>
+    </section>
+  )}
+
+  <p class="tbl-foot">Fuentes: PortWatch del FMI (pasos marítimos), Caldara e Iacoviello (índice GPR) y Yahoo Finance (precios con demora; se actualizan solos cada minuto). El trigo se pasa de centavos por bushel a dólares por tonelada.</p>
+
+  <script id="ind-meta" type="application/json" set:html={metaJson} />
+  <script id="pasos" type="application/json" set:html={pasosJson} />
+</Base>
+
+<script>
+  import { detalleHistoria, esc, initComparar, initFilas, initVivo, leerJson, type Meta } from '../scripts/indicadores-ui';
+  import type { Point } from '../lib/types';
+
+  const meta = leerJson<Record<string, Meta>>('ind-meta', {});
+  const pasos = leerJson<Record<string, { n: string; t: Point[]; k: Point[] }>>('pasos', {});
+
+  initFilas((id) => {
+    if (!id.startsWith('paso-')) return detalleHistoria(id, meta[id]);
+    const p = pasos[id.slice(5)];
+    if (!p) return null;
+    return {
+      titulo: esc(p.n),
+      subtitulo: 'Barcos por semana (lunes a domingo).',
+      rangos: ['3m', '6m', '1a', 'max'],
+      rango: '1a',
+      stats: false,
+      cfg: async () => ({
+        type: 'line',
+        series: [
+          { key: 'total', label: 'Todos los barcos', slot: 1, points: p.t },
+          { key: 'tanker', label: 'Petroleros', slot: 2, points: p.k },
+        ],
+        format: 'int',
+        area: false,
+        refLine: null,
+        height: 240,
+        range: '1a',
+      }),
+    };
+  });
+  initComparar(meta);
+  initVivo(meta);
+</script>
