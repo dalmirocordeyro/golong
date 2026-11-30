@@ -228,10 +228,13 @@ function gpr() {
   for (let i = 4000; i >= 3; i--) {
     const d = addDays(TAIL_END, -i);
     v = Math.max(40, v + (r() - 0.5) * 18 + (i < 150 ? 1.2 : 0) - (v - 115) * 0.05);
-    filas.push([Number(d.replaceAll('-', '')), 5000, Math.round(v * 100) / 100, v * 0.9, v * 1.1, d, v, Math.round(v * 100) / 100, '']);
+    const t = Date.parse(d + 'T00:00:00Z');
+    // MOCK_GPR_FECHA prueba otros formatos de fecha: excel, stata o texto (por defecto aaaammdd).
+    const dia = { excel: new Date(t), stata: Math.round((t - Date.UTC(1960, 0, 1)) / 864e5), texto: d }[process.env.MOCK_GPR_FECHA] ?? Number(d.replaceAll('-', ''));
+    filas.push([dia, 5000, Math.round(v * 100) / 100, v * 0.9, v * 1.1, d, v, Math.round(v * 100) / 100, '']);
   }
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(filas), 'Sheet1');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(filas, { cellDates: true }), 'Sheet1');
   return { __raw: XLSX.write(wb, { type: 'buffer', bookType: 'biff8' }), type: 'application/vnd.ms-excel' };
 }
 
