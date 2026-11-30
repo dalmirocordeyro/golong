@@ -41,9 +41,9 @@ const oUltTanker = ormuz ? ormuz.tanker[ormuz.tanker.length - 1] : null;
 const o7 = ormuz && oUlt ? { t: suma(ormuz.total, addDays(oUlt[0], -7), oUlt[0]), k: suma(ormuz.tanker, addDays(oUlt[0], -7), oUlt[0]) } : null;
 const oAnio = ormuz && oUlt ? { t: suma(ormuz.total, addDays(oUlt[0], -372), addDays(oUlt[0], -365)), k: suma(ormuz.tanker, addDays(oUlt[0], -372), addDays(oUlt[0], -365)) } : null;
 ---
-<Base title="Indicadores interesantes: VIX, dólar global, tasas, índices y materias primas" description="VIX y sus futuros, índice dólar, tasa del bono a 10 años de EE.UU., S&P 500, Nasdaq, Dow Jones, oro, petróleo, soja, cobre y el tránsito de barcos por el estrecho de Ormuz." crumbs={[{ label: 'Indicadores', href: '/indicadores' }]}>
+<Base title="Indicadores globales: VIX, dólar global, tasas, índices y materias primas" description="VIX y sus futuros, índice dólar, tasa del bono a 10 años de EE.UU., S&P 500, Nasdaq, Dow Jones, oro, petróleo, soja, cobre y el tránsito de barcos por el estrecho de Ormuz." crumbs={[{ label: 'Indicadores globales', href: '/indicadores' }]}>
   <section class="page-head">
-    <h1>Indicadores interesantes</h1>
+    <h1>Indicadores globales</h1>
     <p class="lead">Volatilidad, dólar global, tasas, índices de EE.UU. y materias primas. Tocá cualquier fila para ver su gráfico.{fechaYahoo && <> Último dato: {dmy(fechaYahoo)}.</>}</p>
   </section>
 
