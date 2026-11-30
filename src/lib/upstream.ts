@@ -18,6 +18,11 @@ export function fetchJSON<T = unknown>(url: string, opts: FetchOpts = {}): Promi
   return request(url, opts, 'application/json', (res) => res.json() as Promise<T>);
 }
 
+/** Igual que fetchJSON, para archivos binarios (planillas de Excel). */
+export function fetchBytes(url: string, opts: FetchOpts = {}): Promise<Uint8Array> {
+  return request(url, opts, '*/*', async (res) => new Uint8Array(await res.arrayBuffer()));
+}
+
 /** Igual que fetchJSON, para respuestas de texto (CSV). */
 export function fetchText(url: string, opts: FetchOpts = {}): Promise<string> {
   return request(url, opts, 'text/csv, text/plain, */*', (res) => res.text());
