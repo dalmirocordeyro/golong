@@ -4,7 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import { SITE } from '../site.config';
 import {
-  buildDollars, fetchCauciones, fetchComprasBcra, fetchCrypto, fetchDollarHistories, fetchDollarQuotes, fetchFx, fetchInflacion, fetchMarket, fetchPlazoFijo, fetchRiesgo,
+  buildDollars, fetchCauciones, fetchComprasBcra, fetchFuturos, fetchCrypto, fetchDollarHistories, fetchDollarQuotes, fetchFx, fetchInflacion, fetchMarket, fetchPlazoFijo, fetchRiesgo,
 } from './sources';
 import { fetchJSON } from './upstream';
 import type { SiteData, SourceKey, SourceStatus, Point } from './types';
@@ -27,7 +27,7 @@ async function loadPrevious(): Promise<SiteData | null> {
 
 async function build(): Promise<SiteData> {
   const prevP = loadPrevious();
-  const [quotes, fx, hist, riesgo, inflacion, plazoFijo, market, crypto, bcra, cauciones] = await Promise.all([
+  const [quotes, fx, hist, riesgo, inflacion, plazoFijo, market, crypto, bcra, cauciones, futuros] = await Promise.all([
     settle(fetchDollarQuotes()),
     settle(fetchFx()),
     settle(fetchDollarHistories()),
@@ -38,6 +38,7 @@ async function build(): Promise<SiteData> {
     settle(fetchCrypto()),
     settle(fetchComprasBcra()),
     settle(fetchCauciones()),
+    settle(fetchFuturos()),
   ]);
   const prev = await prevP;
 
@@ -52,6 +53,7 @@ async function build(): Promise<SiteData> {
     coingecko: status(crypto),
     bcra: status(bcra),
     byma: status(cauciones),
+    a3: status(futuros),
   };
 
   /** Datos esenciales: sin fuente ni snapshot previo, el build falla (y queda publicado el sitio anterior). */
@@ -102,6 +104,7 @@ async function build(): Promise<SiteData> {
     plazoFijo: pickOr(plazoFijo, (p) => p.plazoFijo, [], 'plazo fijo'),
     bcra: pickOr(bcra, (p) => p.bcra ?? null, null, 'compras de divisas (BCRA)'),
     cauciones: pickOr(cauciones, (p) => p.cauciones ?? [], [], 'cauciones (BYMA)'),
+    futuros: pickOr(futuros, (p) => p.futuros ?? null, null, 'dólar futuro (A3)'),
     sources,
   };
 
