@@ -68,8 +68,9 @@ const pasosJson = JSON.stringify(Object.fromEntries(pasos.map((p) => [p.slug, { 
     <h2>Guerra en Ucrania: línea del frente</h2>
     <p class="muted" style="margin-top:4px">Control del territorio según el Institute for the Study of War, que actualiza el mapa una vez por día. Se muestra tal como lo publica.</p>
     <div class="card mapa-isw">
+      {/* El ancla (#ref-…) abre la historia de ISW directo en el bloque del mapa; si ISW la cambia, se ve desde el principio. */}
       <iframe
-        src="https://storymaps.arcgis.com/stories/36a7f6a6f5a9448496de641cf64bd375?embed=true"
+        src="https://storymaps.arcgis.com/stories/36a7f6a6f5a9448496de641cf64bd375?embed=true#ref-n-Otrveq"
         title="Mapa interactivo de la invasión rusa de Ucrania, del Institute for the Study of War"
         loading="lazy"
         allow="fullscreen"
