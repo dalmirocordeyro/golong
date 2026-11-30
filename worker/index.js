@@ -8,6 +8,7 @@
 const PERMITIDOS = new Set([
   '^VIX', 'DX-Y.NYB', '^TNX', 'ZN=F', '^GSPC', 'ES=F', 'QQQ', 'NQ=F', '^DJI', 'YM=F',
   'GC=F', 'BZ=F', 'CL=F', 'ZS=F', 'HG=F', 'ITA', 'EUAD', 'TTF=F', 'ZW=F',
+  'MU', '000660.KS', '005930.KS', 'SNDK', 'NVDA', 'TSM', '^SOX',
 ]);
 const FUTURO_DXY = /^DX[HMUZ]\d{2}\.NYB$/;
 const CACHE_SEG = 60;
