@@ -129,7 +129,35 @@ export interface Caucion {
   monto: number;
 }
 
-export type SourceKey = 'dolarapi' | 'argentinadatos' | 'data912' | 'coingecko' | 'bcra' | 'byma';
+/** Futuro de dólar en A3 Mercados (una fila por posición, datos al cierre). */
+export interface FuturoDolar {
+  /** DLR/DIC26 */
+  symbol: string;
+  /** Mes de vencimiento AAAA-MM */
+  mes: string;
+  /** Precio de ajuste */
+  ajuste: number;
+  /** Variación contra el ajuste anterior, en pesos y en % */
+  variacion: number | null;
+  varPct: number | null;
+  /** Tasa implícita informada por el mercado, en % (null cerca del vencimiento) */
+  tna: number | null;
+  /** Contratos operados en el día (cada uno de US$ 1.000) */
+  volumen: number;
+  /** Interés abierto: contratos vigentes */
+  ia: number;
+  iaVar: number | null;
+}
+
+export interface Futuros {
+  /** Fecha del cierre AAAA-MM-DD */
+  fecha: string;
+  contratos: FuturoDolar[];
+  /** Interés abierto total de futuros y opciones de dólar, por día */
+  iaHistory: Point[];
+}
+
+export type SourceKey = 'dolarapi' | 'argentinadatos' | 'data912' | 'coingecko' | 'bcra' | 'byma' | 'a3';
 
 export interface SourceStatus {
   ok: boolean;
@@ -157,5 +185,7 @@ export interface SiteData {
   bcra?: ComprasBcra | null;
   /** Puede faltar en snapshots viejos. */
   cauciones?: Caucion[];
+  /** Puede faltar en snapshots viejos. */
+  futuros?: Futuros | null;
   sources: Record<SourceKey, SourceStatus>;
 }
