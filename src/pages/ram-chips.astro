@@ -1,0 +1,172 @@
+---
+import Base from '../layouts/Base.astro';
+import StatTile from '../components/StatTile.astro';
+import LineChart from '../components/LineChart.astro';
+import CurvaPrecioCantidad from '../components/CurvaPrecioCantidad.astro';
+import { getIndicadores, type Indicador } from '../lib/indicadores';
+import { getChips } from '../lib/chips';
+import { valorHtml, variacionHtml } from '../lib/indicadores-fmt';
+import { addDays, lastBefore } from '../lib/series';
+import { monthYear, num } from '../lib/format';
+
+const [{ items }, { precios, curva, volumenDe }] = await Promise.all([getIndicadores(), getChips()]);
+const fabricantes = items.filter((i) => i.grupo === 'chips');
+const porId = new Map([...precios, ...items].map((i) => [i.id, i]));
+const dram = porId.get('dram');
+const flash = porId.get('flash');
+const ppi = porId.get('ppi-chips');
+
+// Inicio de la crisis: el salto de los precios de la memoria a partir de septiembre de 2025.
+const CRISIS = '2025-09-01';
+const enCrisis = (i: Indicador | undefined) => (i ? lastBefore(i.points, addDays(CRISIS, 1)) : null);
+const veces = (i: Indicador | undefined, p: [string, number] | null) => (i && p && p[1] ? i.ultimo / p[1] : null);
+const principal = dram ?? ppi;
+const serieGrafico = [dram && { key: 'dram', label: 'DRAM', slot: 1, points: dram.points }, flash && { key: 'flash', label: 'Memoria flash', slot: 2, points: flash.points }].filter(
+  (s): s is { key: string; label: string; slot: number; points: [string, number][] } => !!s,
+);
+
+const comparables = [...precios.filter((p) => p.id !== 'chips-volumen'), ...fabricantes];
+const PREVIOS = [principal?.id, 'mu', 'hynix', 'nvda'].filter(Boolean) as string[];
+const meta = Object.fromEntries(
+  [...precios, ...fabricantes].map((i) => [i.id, { n: i.nombre, f: i.format, d: i.detalle, y: i.yahoo, k: i.factor ?? 1, ...(i.grupo === 'chips-precios' ? { m: 1 } : {}) }]),
+);
+const metaJson = JSON.stringify(meta).replace(/</g, '\\u003c');
+---
+<Base title="Memoria RAM y chips: precio de la DRAM, demanda y fabricantes" description="Precio de exportación de la memoria DRAM y flash, precio contra cantidad exportada, precios al productor de chips y acciones de Micron, SK Hynix, Samsung, Sandisk, Nvidia y TSMC, con gráficos." crumbs={[{ label: 'Memoria RAM y chips', href: '/ram-chips' }]}>
+  <section class="page-head">
+    <h1>Memoria RAM y chips</h1>
+    <p class="lead">Precio de la memoria, cantidades exportadas y acciones de los fabricantes. Tocá cualquier fila para ver su gráfico.</p>
+    <div class="status-line"><span data-ind-vivo hidden></span></div>
+  </section>
+
+  {dram ? (
+    <section class="section">
+      <h2>Precio de la memoria</h2>
+      <p class="muted" style="margin-top:4px">Índices de precios de exportación de Corea del Sur (Samsung, SK Hynix), en dólares. 2020 = 100.</p>
+      <div class="grid g-3">
+        <StatTile label={`DRAM · ${monthYear(dram.fecha)}`} note={veces(dram, lastBefore(dram.points, addDays(dram.fecha, -364))) ? `${num(veces(dram, lastBefore(dram.points, addDays(dram.fecha, -364)))!, 1)} veces el precio de hace un año` : undefined}>{num(dram.ultimo, 1)}</StatTile>
+        {enCrisis(dram) && <StatTile label={`DRAM · ${monthYear(enCrisis(dram)![0])}`} note={`Hoy vale ${num(veces(dram, enCrisis(dram))!, 1)} veces más`}>{num(enCrisis(dram)![1], 1)}</StatTile>}
+        {flash && <StatTile label={`Memoria flash · ${monthYear(flash.fecha)}`} note={veces(flash, lastBefore(flash.points, addDays(flash.fecha, -364))) ? `${num(veces(flash, lastBefore(flash.points, addDays(flash.fecha, -364)))!, 1)} veces el precio de hace un año` : undefined}>{num(flash.ultimo, 1)}</StatTile>}
+      </div>
+      <div class="section">
+        <LineChart
+          title="Precio de exportación de la memoria"
+          subtitle="Índice mensual, 2020 = 100."
+          label="Gráfico del precio de exportación de la memoria DRAM y flash"
+          series={serieGrafico}
+          format="num"
+          range="5a"
+          ranges={['1a', '5a', 'max']}
+          refLine={100}
+          area={serieGrafico.length === 1}
+        />
+      </div>
+    </section>
+  ) : ppi && (
+    <section class="section">
+      <h2>Precios al productor de chips</h2>
+      <p class="muted" style="margin-top:4px">Semiconductores y componentes electrónicos de EE.UU. Índice mensual.</p>
+      <div class="grid g-3">
+        <StatTile label={`Último · ${monthYear(ppi.fecha)}`}>{num(ppi.ultimo, 1)}</StatTile>
+        {enCrisis(ppi) && <StatTile label={monthYear(enCrisis(ppi)![0])}>{num(enCrisis(ppi)![1], 1)}</StatTile>}
+        {ppi.var1a != null && <StatTile label="Variación en un año"><span set:html={variacionHtml(ppi.var1a, 'num')} /></StatTile>}
+      </div>
+      <div class="section">
+        <LineChart title="Precios al productor de chips (EE.UU.)" subtitle="Índice mensual." label="Gráfico de precios al productor de semiconductores de EE.UU." series={[{ key: 'ppi', label: 'Semiconductores', slot: 1, points: ppi.points }]} format="num" range="5a" ranges={['1a', '5a', 'max']} />
+      </div>
+    </section>
+  )}
+
+  {curva.length >= 13 && volumenDe && (
+    <section class="section card">
+      <h2 class="card-title">Precio contra cantidad</h2>
+      <p class="muted" style="font-size:.86rem;margin:-4px 0 10px">Cada punto es un mes: precio de exportación de la DRAM contra cantidad exportada de {volumenDe} por Corea. Si los dos suben juntos, empuja la demanda.</p>
+      <CurvaPrecioCantidad
+        puntos={curva}
+        desde={CRISIS}
+        ejeX={`Cantidad exportada de ${volumenDe} (2020 = 100)`}
+        ejeY="Precio de la DRAM (2020 = 100)"
+        label="Gráfico de precio de la DRAM contra cantidad exportada, mes a mes"
+      />
+    </section>
+  )}
+
+  {precios.length > 0 && (
+    <section class="section card">
+      <h2 class="card-title">Índices mensuales</h2>
+      <div class="tbl-wrap">
+        <table class="tbl" data-ind-tabla>
+          <caption class="visually-hidden">Índices mensuales de precios y cantidades</caption>
+          <thead><tr><th scope="col" style="text-align:left">Índice</th><th scope="col">Último</th><th scope="col">Mes</th><th scope="col">Mes anterior</th><th scope="col">1 año</th></tr></thead>
+          <tbody>
+            {precios.map((i) => (
+              <tr data-ind={i.id}>
+                <th scope="row" style="text-align:left"><b>{i.nombre}</b><br /><span class="muted" style="font-size:.8rem;font-weight:400">{i.detalle}</span></th>
+                <td class="num">{num(i.ultimo, 1)}</td>
+                <td class="num">{monthYear(i.fecha)}</td>
+                <td class="num" set:html={variacionHtml(i.var1d, 'num')} />
+                <td class="num" set:html={variacionHtml(i.var1a, 'num')} />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+
+  {fabricantes.length > 0 && (
+    <section class="section card">
+      <h2 class="card-title">Fabricantes y mercado</h2>
+      <div class="tbl-wrap">
+        <table class="tbl" data-ind-tabla>
+          <caption class="visually-hidden">Acciones de fabricantes de memoria y chips</caption>
+          <thead><tr><th scope="col" style="text-align:left">Empresa</th><th scope="col">Último</th><th scope="col">Día</th><th scope="col" class="opt">1 mes</th><th scope="col" class="opt">1 año</th></tr></thead>
+          <tbody>
+            {fabricantes.map((i) => (
+              <tr data-ind={i.id}>
+                <th scope="row" style="text-align:left"><b>{i.nombre}</b><br /><span class="muted" style="font-size:.8rem;font-weight:400">{i.detalle}</span></th>
+                <td class="num" data-v="ultimo" data-n={i.ultimo} set:html={valorHtml(i.ultimo, i.format)} />
+                <td class="num" data-v="dia" set:html={variacionHtml(i.var1d, i.format)} />
+                <td class="num opt" set:html={variacionHtml(i.var1m, i.format)} />
+                <td class="num opt" set:html={variacionHtml(i.var1a, i.format)} />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+
+  {comparables.length > 1 && (
+    <section class="section card" data-comparar>
+      <div class="chart-toolbar">
+        <div>
+          <h2 class="card-title" style="margin:0">Comparar</h2>
+          <p class="muted" style="font-size:.86rem;margin:2px 0 0">Elegí hasta cuatro. Cada curva arranca en 100 al inicio del período.</p>
+        </div>
+        <div class="seg" role="group" aria-label="Período de la comparación">
+          <button type="button" data-cmp-range="6m" aria-pressed="false">6M</button>
+          <button type="button" data-cmp-range="1a" aria-pressed="true">1A</button>
+          <button type="button" data-cmp-range="5a" aria-pressed="false">5A</button>
+        </div>
+      </div>
+      <div class="chips" role="group" aria-label="Indicadores a comparar">
+        {comparables.map((i) => <button type="button" class="chip" data-cmp={i.id} aria-pressed={PREVIOS.includes(i.id) ? 'true' : 'false'}>{i.nombre}</button>)}
+      </div>
+      <div data-cmp-chart><p class="muted hist-msg">Cargando…</p></div>
+    </section>
+  )}
+
+  <p class="tbl-foot">Fuentes: Banco de Corea (precios y cantidades de exportación), Oficina de Estadísticas Laborales de EE.UU. vía FRED (precios al productor) y Yahoo Finance (acciones, con demora; se actualizan solas cada minuto).</p>
+
+  <script id="ind-meta" type="application/json" set:html={metaJson} />
+</Base>
+
+<script>
+  import { detalleHistoria, initComparar, initFilas, initVivo, leerJson, type Meta } from '../scripts/indicadores-ui';
+
+  const meta = leerJson<Record<string, Meta>>('ind-meta', {});
+  initFilas((id) => detalleHistoria(id, meta[id]));
+  initComparar(meta);
+  initVivo(meta);
+</script>

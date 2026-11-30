@@ -14,11 +14,13 @@ const rows = [
   { key: 'yahoo', name: 'Yahoo Finance', url: 'https://finance.yahoo.com', what: 'Indicadores internacionales (VIX, índice dólar, tasas, índices de EE.UU., materias primas, acciones de defensa, gas y trigo) e historial de las acciones y ETFs que respaldan cada CEDEAR.', freq: 'Cada minuto en tu navegador (precios con demora); en cada actualización del sitio. El historial de CEDEARs, una vez por día.' },
   { key: 'cboe', name: 'Cboe Futures Exchange', url: 'https://www.cboe.com/us/futures/market_statistics/settlement/', what: 'Precios de ajuste de los futuros del VIX.', freq: 'En cada actualización del sitio (datos al cierre).' },
   { key: 'portwatch', name: 'PortWatch (FMI)', url: 'https://portwatch.imf.org', what: 'Barcos que cruzan los pasos marítimos en zonas de conflicto: Ormuz, Bab el-Mandeb, Suez, Buena Esperanza, Bósforo, Kerch y Taiwán.', freq: 'En cada actualización del sitio; PortWatch publica con algunos días de demora.' },
+  { key: 'bok', name: 'Banco de Corea (ECOS)', url: 'https://ecos.bok.or.kr', what: 'Índices de precios de exportación de la memoria DRAM y flash, y cantidades exportadas.', freq: 'Una vez por día; el Banco de Corea publica una vez por mes.' },
+  { key: 'fred', name: 'FRED (Reserva Federal de St. Louis)', url: 'https://fred.stlouisfed.org/series/PCU33443344', what: 'Índice de precios al productor de semiconductores de EE.UU. (Oficina de Estadísticas Laborales).', freq: 'Una vez por día; se publica una vez por mes.' },
   { key: 'gpr', name: 'Caldara e Iacoviello (GPR)', url: 'https://www.matteoiacoviello.com/gpr.htm', what: 'Índice diario de riesgo geopolítico.', freq: 'Una vez por día.' },
   { key: 'coingecko', name: 'CoinGecko', url: 'https://www.coingecko.com', what: 'Precios y capitalización de criptomonedas.', freq: 'Cada dos minutos en tu navegador; en cada actualización del sitio.' },
 ] as const;
 ---
-<Base title="Fuentes de datos" description="De dónde salen los datos que muestra el sitio: DolarApi, ArgentinaDatos, data912, BYMA, el Banco Central, Yahoo Finance, Cboe, PortWatch, el índice GPR y CoinGecko. Frecuencia de actualización y estado de cada fuente." crumbs={[{ label: 'Fuentes de datos', href: '/fuentes' }]}>
+<Base title="Fuentes de datos" description="De dónde salen los datos que muestra el sitio: DolarApi, ArgentinaDatos, data912, BYMA, el Banco Central, Yahoo Finance, Cboe, PortWatch, el índice GPR, el Banco de Corea, FRED y CoinGecko. Frecuencia de actualización y estado de cada fuente." crumbs={[{ label: 'Fuentes de datos', href: '/fuentes' }]}>
   <section class="page-head">
     <h1>Fuentes de datos</h1>
     <p class="lead">Todo lo que ves acá proviene de fuentes públicas y gratuitas. Gracias a quienes las mantienen.</p>
