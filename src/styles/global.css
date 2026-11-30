@@ -131,7 +131,7 @@ main { padding-bottom: 48px; }
 .logo svg { flex: none; }
 .nav { display: flex; gap: 1px; margin-left: 8px; }
 .nav a {
-  color: var(--text-2); font-size: 0.9rem; font-weight: 520; padding: 6px 8px; border-radius: 8px; white-space: nowrap;
+  color: var(--text-2); font-size: 0.9rem; font-weight: 520; padding: 6px 7px; border-radius: 8px; white-space: nowrap;
 }
 .nav a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
 .nav a[aria-current='page'] { color: var(--text); background: var(--surface-2); }
@@ -149,6 +149,21 @@ main { padding-bottom: 48px; }
   background: var(--accent); color: #fff; border-color: var(--accent);
 }
 .nav a.destacado[aria-current='page']::before, .nav-mobile a.destacado[aria-current='page']::before { background: #fff; }
+/* Indicadores: acceso especial, con degradé */
+.nav a.especial, .nav-mobile a.especial {
+  color: #fff; font-weight: 650; border: 1px solid transparent;
+  background: linear-gradient(110deg, #5b21b6, #a21caf 50%, #ea580c) 0 0 / 200% 100%;
+  box-shadow: 0 3px 12px -4px rgba(162, 28, 175, 0.55);
+  transition: background-position 0.45s ease, box-shadow 0.2s ease;
+}
+.nav a.especial::before, .nav-mobile a.especial::before { content: '✦'; margin-right: 6px; font-size: 0.78em; }
+.nav a.especial:hover, .nav-mobile a.especial:hover {
+  color: #fff; text-decoration: none; background-position: 100% 0; box-shadow: 0 4px 16px -4px rgba(234, 88, 12, 0.6);
+}
+.nav a.especial[aria-current='page'], .nav-mobile a.especial[aria-current='page'] {
+  color: #fff; background-position: 100% 0; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #a21caf;
+}
+@media (prefers-reduced-motion: reduce) { .nav a.especial, .nav-mobile a.especial { transition: none; } }
 .header-tools { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .icon-btn {
   display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
