@@ -4,13 +4,11 @@ import StatTile from '../components/StatTile.astro';
 import LineChart from '../components/LineChart.astro';
 import { getIndicadores, type Indicador } from '../lib/indicadores';
 import { getPasos } from '../lib/conflictos';
-import { getMapaUcrania } from '../lib/ucrania';
 import { valorHtml, variacionHtml } from '../lib/indicadores-fmt';
 import { addDays, compactHistory, lastBefore } from '../lib/series';
 import { dmy, num } from '../lib/format';
 
-const [{ items }, pasos, mapa] = await Promise.all([getIndicadores(), getPasos(), getMapaUcrania()]);
-const ucrania = mapa?.meta ?? null;
+const [{ items }, pasos] = await Promise.all([getIndicadores(), getPasos()]);
 const porId = new Map(items.map((i) => [i.id, i]));
 
 const gpr = porId.get('gpr');
@@ -31,10 +29,10 @@ const meta = Object.fromEntries(comparar.map((i) => [i.id, { n: i.nombre, f: i.f
 const metaJson = JSON.stringify(meta).replace(/</g, '\\u003c');
 const pasosJson = JSON.stringify(Object.fromEntries(pasos.map((p) => [p.slug, { n: p.nombre, t: p.semanal, k: p.semanalTanker }]))).replace(/</g, '\\u003c');
 ---
-<Base title="Conflictos y zonas calientes: riesgo geopolítico, frente de Ucrania, rutas marítimas y mercado de guerra" description="Índice de riesgo geopolítico, mapa del frente en Ucrania, barcos que cruzan Ormuz, Bab el-Mandeb, Suez, el Bósforo, Kerch y Taiwán, y precios de defensa, oro, petróleo, gas y trigo, con gráficos." crumbs={[{ label: 'Conflictos y zonas calientes', href: '/conflictos' }]}>
+<Base title="Conflictos y zonas calientes: riesgo geopolítico, rutas marítimas y mercado de guerra" description="Índice de riesgo geopolítico, barcos que cruzan Ormuz, Bab el-Mandeb, Suez, el Bósforo, Kerch y Taiwán, y precios de defensa, oro, petróleo, gas y trigo, con gráficos." crumbs={[{ label: 'Conflictos y zonas calientes', href: '/conflictos' }]}>
   <section class="page-head">
     <h1>Conflictos y zonas calientes</h1>
-    <p class="lead">Riesgo geopolítico, frente de la guerra en Ucrania, tránsito de barcos por los pasos marítimos en zonas de conflicto y precios que se mueven con las guerras. Tocá cualquier fila para ver su gráfico.</p>
+    <p class="lead">Riesgo geopolítico, tránsito de barcos por los pasos marítimos en zonas de conflicto y precios que se mueven con las guerras. Tocá cualquier fila para ver su gráfico.</p>
     <div class="status-line"><span data-ind-vivo hidden></span></div>
   </section>
 
@@ -65,18 +63,6 @@ const pasosJson = JSON.stringify(Object.fromEntries(pasos.map((p) => [p.slug, { 
       <div class="card"><p class="muted" style="margin:0">Sin datos por ahora.</p></div>
     )}
   </section>
-
-  {ucrania && (
-    <section class="section">
-      <h2>Guerra en Ucrania: línea del frente</h2>
-      <figure class="card mapa-ucrania">
-        <a href={ucrania.pagina} target="_blank" rel="noopener">
-          <img src={`/mapas/ucrania.${ucrania.tipo}`} width={ucrania.ancho} height={ucrania.alto} loading="lazy" decoding="async" alt="Mapa de la invasión rusa a Ucrania: territorio ocupado por Rusia, territorio recapturado por Ucrania y líneas del frente" />
-        </a>
-      </figure>
-      <p class="tbl-foot">Mapa actualizado el {dmy(ucrania.fecha)}. «Invasión rusa a Ucrania», de {ucrania.autor} y colaboradores de Wikimedia Commons, <a href={ucrania.licenciaUrl} rel="noopener license" target="_blank">{ucrania.licencia}</a>. <a href={ucrania.pagina} rel="noopener" target="_blank">Ver el original</a>.</p>
-    </section>
-  )}
 
   <section class="section card">
     <h2 class="card-title">Rutas marítimas en zonas de conflicto</h2>
