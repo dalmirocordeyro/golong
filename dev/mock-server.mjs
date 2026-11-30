@@ -296,7 +296,19 @@ function ecos(servicio, resto) {
   return rows.length ? fila(rows) : { RESULT: { CODE: 'INFO-200', MESSAGE: '해당하는 데이터가 없습니다.' } };
 }
 
+// Wikimedia Commons: datos del mapa de Ucrania y su miniatura (se usa la imagen og.png del sitio).
+const commonsApi = () => ({
+  query: { pages: [{ imageinfo: [{
+    timestamp: '2026-09-15T10:00:00Z', width: 2199, height: 1478,
+    url: 'https://upload.wikimedia.org/wikipedia/commons/4/4f/2022_Russian_invasion_of_Ukraine.svg',
+    descriptionurl: 'https://commons.wikimedia.org/wiki/File:2022_Russian_invasion_of_Ukraine.svg',
+    extmetadata: { Artist: { value: '<a href="#">Viewsridge</a>' }, LicenseShortName: { value: 'CC BY-SA 4.0' }, LicenseUrl: { value: 'https://creativecommons.org/licenses/by-sa/4.0' } },
+  }] }] },
+});
+
 const routes = [
+  [/^\/commons\.wikimedia\.org\/w\/api\.php$/, () => commonsApi()],
+  [/^\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\/.+\.png$/, () => ({ __raw: readFileSync(new URL('../public/og.png', import.meta.url)), type: 'image/png' })],
   [/^\/fred\.stlouisfed\.org\/graph\/fredgraph\.csv$/, () => fredCsv()],
   [/^\/ecos\.bok\.or\.kr\/api\/(StatisticTableList|StatisticItemList|StatisticSearch)\/[^/]+\/json\/kr\/\d+\/\d+\/?(.*)$/, (m) => ecos(m[1], m[2])],
   [/^\/www\.matteoiacoviello\.com\/gpr_files\/data_gpr_daily_recent\.xls$/, () => gpr()],
