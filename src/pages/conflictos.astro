@@ -4,11 +4,13 @@ import StatTile from '../components/StatTile.astro';
 import LineChart from '../components/LineChart.astro';
 import { getIndicadores, type Indicador } from '../lib/indicadores';
 import { getPasos } from '../lib/conflictos';
+import { getMapaUcrania } from '../lib/ucrania';
 import { valorHtml, variacionHtml } from '../lib/indicadores-fmt';
 import { addDays, compactHistory, lastBefore } from '../lib/series';
 import { dmy, num } from '../lib/format';
 
-const [{ items }, pasos] = await Promise.all([getIndicadores(), getPasos()]);
+const [{ items }, pasos, mapa] = await Promise.all([getIndicadores(), getPasos(), getMapaUcrania()]);
+const ucrania = mapa?.meta ?? null;
 const porId = new Map(items.map((i) => [i.id, i]));
 
 const gpr = porId.get('gpr');
@@ -64,20 +66,17 @@ const pasosJson = JSON.stringify(Object.fromEntries(pasos.map((p) => [p.slug, { 
     )}
   </section>
 
-  <section class="section">
-    <h2>Guerra en Ucrania: línea del frente</h2>
-    <p class="muted" style="margin-top:4px">Control del territorio según el Institute for the Study of War, que actualiza el mapa una vez por día. Se muestra tal como lo publica.</p>
-    <div class="card mapa-isw">
-      {/* El ancla (#ref-…) abre la historia de ISW directo en el bloque del mapa; si ISW la cambia, se ve desde el principio. */}
-      <iframe
-        src="https://storymaps.arcgis.com/stories/36a7f6a6f5a9448496de641cf64bd375?embed=true#ref-n-Otrveq"
-        title="Mapa interactivo de la invasión rusa de Ucrania, del Institute for the Study of War"
-        loading="lazy"
-        allow="fullscreen"
-      ></iframe>
-    </div>
-    <p class="tbl-foot">Source: Institute for the Study of War · <a href="https://www.understandingwar.org" rel="noopener" target="_blank">understandingwar.org</a> · <a href="https://isw.pub/InteractiveUkraineWarMap" rel="noopener" target="_blank">Abrir el mapa en pantalla completa</a></p>
-  </section>
+  {ucrania && (
+    <section class="section">
+      <h2>Guerra en Ucrania: línea del frente</h2>
+      <figure class="card mapa-ucrania">
+        <a href={ucrania.pagina} target="_blank" rel="noopener">
+          <img src={`/mapas/ucrania.${ucrania.tipo}`} width={ucrania.ancho} height={ucrania.alto} loading="lazy" decoding="async" alt="Mapa de la invasión rusa a Ucrania: territorio ocupado por Rusia, territorio recapturado por Ucrania y líneas del frente" />
+        </a>
+      </figure>
+      <p class="tbl-foot">Mapa actualizado el {dmy(ucrania.fecha)}. «Invasión rusa a Ucrania», de {ucrania.autor} y colaboradores de Wikimedia Commons, <a href={ucrania.licenciaUrl} rel="noopener license" target="_blank">{ucrania.licencia}</a>. <a href={ucrania.pagina} rel="noopener" target="_blank">Ver el original</a>.</p>
+    </section>
+  )}
 
   <section class="section card">
     <h2 class="card-title">Rutas marítimas en zonas de conflicto</h2>
