@@ -12,15 +12,26 @@ function resolve(url: string): string {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export async function fetchJSON<T = unknown>(url: string, { timeoutMs = 20000, retries = 2, headers = {}, method = 'GET', body }: { timeoutMs?: number; retries?: number; headers?: Record<string, string>; method?: string; body?: string } = {}): Promise<T> {
+interface FetchOpts { timeoutMs?: number; retries?: number; headers?: Record<string, string>; method?: string; body?: string }
+
+export function fetchJSON<T = unknown>(url: string, opts: FetchOpts = {}): Promise<T> {
+  return request(url, opts, 'application/json', (res) => res.json() as Promise<T>);
+}
+
+/** Igual que fetchJSON, para respuestas de texto (CSV). */
+export function fetchText(url: string, opts: FetchOpts = {}): Promise<string> {
+  return request(url, opts, 'text/csv, text/plain, */*', (res) => res.text());
+}
+
+async function request<T>(url: string, { timeoutMs = 20000, retries = 2, headers = {}, method = 'GET', body }: FetchOpts, accept: string, read: (res: Response) => Promise<T>): Promise<T> {
   let lastErr: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      const res = await fetch(resolve(url), { method, body, signal: ctrl.signal, headers: { 'user-agent': UA, accept: 'application/json', ...headers } });
+      const res = await fetch(resolve(url), { method, body, signal: ctrl.signal, headers: { 'user-agent': UA, accept, ...headers } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return (await res.json()) as T;
+      return await read(res);
     } catch (e) {
       lastErr = e;
       if (attempt < retries) await sleep(800 * (attempt + 1));
