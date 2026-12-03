@@ -34,6 +34,7 @@ function historia(g: FilaGrafico): Promise<Punto[]> {
     cache.set(
       clave,
       fetch(`/api/historia?t=${encodeURIComponent(g.especie)}&c=${g.tipo ?? 'bonds'}`).then(async (r) => {
+        if (r.status === 404) throw new Error('sin-historia');
         if (!r.ok) throw new Error(String(r.status));
         const j: { p?: Punto[] } = await r.json();
         if (!j.p || j.p.length < 5) throw new Error('sin datos');
@@ -108,10 +109,12 @@ function abrir(table: HTMLTableElement, tr: HTMLTableRowElement, g: FilaGrafico)
       card.append(s);
       mount(card);
     },
-    () => {
-      cache.delete(`${g.tipo ?? 'bonds'}/${g.especie}`);
+    (e: Error) => {
+      const sinHistoria = e?.message === 'sin-historia';
+      // Si la fuente no tiene historia de esa especie, no tiene sentido volver a pedirla.
+      if (!sinHistoria) cache.delete(`${g.tipo ?? 'bonds'}/${g.especie}`);
       const msg = card.querySelector('.hist-msg');
-      if (msg) msg.textContent = 'No se pudo cargar el gráfico. Probá de nuevo más tarde.';
+      if (msg) msg.textContent = sinHistoria ? `No hay historia de precios de ${g.especie}.` : 'No se pudo cargar el gráfico. Probá de nuevo más tarde.';
     },
   );
 }
