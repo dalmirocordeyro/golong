@@ -10,7 +10,7 @@ export const STOCK_NAMES: Record<string, string> = {
   HAVA: 'Havanna', INTR: 'Compañía Introductora', INVJ: 'Inversora Juramento',
   LEDE: 'Ledesma', LONG: 'Longvie', MIRG: 'Mirgor', MOLA: 'Molinos Agro', MOLI: 'Molinos Río de la Plata', MORI: 'Morixe', OEST: 'Autopistas del Oeste',
   PATA: 'Importadora Patagonia', POLL: 'Polledo', REGE: 'García Reguera', RICH: 'Laboratorios Richmond', RIGO: 'Rigolleau',
-  ROSE: 'Instituto Rosenbusch', SAMI: 'San Miguel', SEMI: 'Molinos Juan Semino', A3: 'A3 Mercados',
+  ROSE: 'Instituto Rosenbusch', SAMI: 'San Miguel', SEMI: 'Molinos Juan Semino',
 };
 
 export const ADR_NAMES: Record<string, string> = {
