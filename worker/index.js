@@ -9,7 +9,7 @@
 // compacto: { panel: { t, r: [[símbolo, precio, var %, compra, venta, volumen], ...] } }. s (opcional) filtra especies.
 // 30 segundos de caché: todos los visitantes comparten la misma consulta.
 //
-// /api/historia?t=AL30D → cierres diarios de esa especie en data912: { t, p: [[fecha, cierre], ...] }. Una hora de caché.
+// /api/historia?t=AL30D&c=bonds|stocks → cierres diarios de los últimos 5 años en data912: { t, p: [[fecha, cierre], ...] }. Una hora de caché.
 
 const PERMITIDOS = new Set([
   '^VIX', 'DX-Y.NYB', '^TNX', 'ZN=F', '^GSPC', 'ES=F', 'QQQ', 'NQ=F', '^DJI', 'YM=F',
@@ -125,6 +125,11 @@ async function historia(url, ctx) {
       .filter((f) => f && typeof f.date === 'string' && typeof f.c === 'number' && f.c > 0)
       .map((f) => [f.date.slice(0, 10), f.c])
       .sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    if (p.length) {
+      // Solo los últimos 5 años (las acciones traen historia desde 2001)
+      const desde = new Date(Date.parse(p[p.length - 1][0]) - 1830 * 864e5).toISOString().slice(0, 10);
+      p.splice(0, p.findIndex((x) => x[0] >= desde));
+    }
     if (!p.length) return respuesta({ error: 'sin datos' }, 404, 600);
     const res = respuesta({ t, p });
     ctx.waitUntil(cache.put(clave, res.clone()));
