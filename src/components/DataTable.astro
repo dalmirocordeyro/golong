@@ -10,12 +10,16 @@ export interface Column<T> {
   /** ocultar en pantallas chicas */
   opt?: boolean;
   align?: 'left' | 'right';
+  /** Precio en vivo (ver scripts/mercado.ts): qué dato de data912 va en la celda, p. ej. "AL30D:c" */
+  m?: (row: T) => string | null;
+  /** Formato del dato en vivo */
+  mf?: 'ars' | 'usd' | 'pct' | 'ars-c' | 'usd-c';
 }
-interface Props { rows: any[]; columns: Column<any>[]; caption: string; sortKey?: string; sortDir?: 'ascending' | 'descending'; note?: string; id?: string; rowKey?: (row: any) => string }
-const { rows, columns, caption, sortKey, sortDir = 'descending', note, id, rowKey } = Astro.props;
+interface Props { rows: any[]; columns: Column<any>[]; caption: string; sortKey?: string; sortDir?: 'ascending' | 'descending'; note?: string; id?: string; rowKey?: (row: any) => string; mercado?: string }
+const { rows, columns, caption, sortKey, sortDir = 'descending', note, id, rowKey, mercado } = Astro.props;
 ---
 <div class="tbl-wrap">
-  <table class="tbl" data-sortable id={id}>
+  <table class="tbl" data-sortable id={id} data-mercado={mercado}>
     <caption class="visually-hidden">{caption}</caption>
     <thead>
       <tr>
@@ -31,10 +35,11 @@ const { rows, columns, caption, sortKey, sortDir = 'descending', note, id, rowKe
         <tr data-key={rowKey?.(r)}>
           {columns.map((c, i) => {
             const v = c.v?.(r);
+            const m = mercado && c.m ? c.m(r) : null;
             return i === 0 ? (
               <th scope="row" data-v={v ?? ''} set:html={c.html(r)} />
             ) : (
-              <td class:list={{ opt: c.opt }} data-v={v ?? ''} style={c.align === 'left' ? 'text-align:left' : undefined} set:html={c.html(r)} />
+              <td class:list={{ opt: c.opt }} data-v={v ?? ''} data-m={m ?? undefined} data-mf={m ? c.mf : undefined} style={c.align === 'left' ? 'text-align:left' : undefined} set:html={c.html(r)} />
             );
           })}
         </tr>
