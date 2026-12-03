@@ -14,6 +14,12 @@ import type { Bond, Quote } from '../lib/types';
 const data = await getSiteData();
 const mepVals = data.bonds.map((b) => b.mep).filter((x): x is number => x != null);
 const al30 = data.bonds.find((b) => b.symbol === 'AL30');
+// Gráfico al tocar una fila: soberanos en dólares (especie D) y títulos en pesos
+const graficos = Object.fromEntries([
+  ...data.bonds.map((b) => [b.symbol, { titulo: `${b.symbol} · ${b.nombre} · Ley ${b.ley === 'NY' ? 'NY' : 'local'}`, nota: `Precio en dólares (${b.symbol}D) cada 100 nominales. Cierre diario.`, especie: `${b.symbol}D`, formato: 'usd' }]),
+  ...data.bondsPesos.map((b) => [b.symbol, { titulo: `${b.symbol}${BOND_NAMES[b.symbol] ? ` · ${BOND_NAMES[b.symbol]}` : ''}`, nota: 'Precio en pesos cada 100 nominales. Cierre diario.', especie: b.symbol, formato: 'ars' }]),
+]);
+const rowKey = (r: Quote) => r.symbol;
 const gd30 = data.bonds.find((b) => b.symbol === 'GD30');
 
 const colsUsd: Column<Bond>[] = [
@@ -50,17 +56,25 @@ const colsPesos: Column<Quote>[] = [
   </div>
 
   <section class="section card" aria-labelledby="usd-title">
-    <div class="section-head"><div><h2 id="usd-title">Soberanos en dólares</h2><p>Tocá una columna para ordenar.</p></div></div>
-    <DataTable rows={data.bonds} columns={colsUsd} caption="Bonos soberanos en dólares" mercado="arg_bonds" note="Precio en dólares: especie D (MEP). MEP implícito = precio en pesos ÷ precio en dólares." />
+    <div class="section-head"><div><h2 id="usd-title">Soberanos en dólares</h2><p>Tocá un bono para ver su gráfico.</p></div></div>
+    <DataTable rows={data.bonds} columns={colsUsd} caption="Bonos soberanos en dólares" mercado="arg_bonds" rowKey={rowKey} note="Precio en dólares: especie D (MEP). MEP implícito = precio en pesos ÷ precio en dólares." />
   </section>
 
   <AdSlot slot="inline" />
 
   {data.bondsPesos.length > 0 && (
     <section class="section card" aria-labelledby="ars-title">
-      <div class="section-head"><div><h2 id="ars-title">Títulos en pesos</h2><p>Bonos ajustados por CER, Boncaps y otros.</p></div></div>
-      <DataTable rows={data.bondsPesos} columns={colsPesos} caption="Títulos públicos en pesos" sortKey="monto" mercado="arg_bonds" />
+      <div class="section-head"><div><h2 id="ars-title">Títulos en pesos</h2><p>Bonos ajustados por CER, Boncaps y otros. Tocá un título para ver su gráfico.</p></div></div>
+      <DataTable rows={data.bondsPesos} columns={colsPesos} caption="Títulos públicos en pesos" sortKey="monto" mercado="arg_bonds" rowKey={rowKey} />
     </section>
   )}
 
+  <script id="bonos-graficos" type="application/json" set:html={JSON.stringify(graficos).replace(/</g, '\\u003c')} />
 </Base>
+
+<script>
+  import { graficosEnFilas } from '../scripts/graficos-filas';
+  const el = document.getElementById('bonos-graficos');
+  const index = el ? JSON.parse(el.textContent || '{}') : {};
+  document.querySelectorAll<HTMLTableElement>('table[data-sortable]').forEach((t) => graficosEnFilas(t, index));
+</script>

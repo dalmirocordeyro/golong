@@ -16,6 +16,11 @@ const lider = new Set(data.panelLider);
 const general = data.stocks.filter((s) => !lider.has(s.symbol));
 const up = [...b.rows].sort((x, y) => y.pct - x.pct).slice(0, 3);
 const down = [...b.rows].sort((x, y) => x.pct - y.pct).slice(0, 3);
+// Gráfico al tocar una fila (historia diaria de data912)
+const graficos = Object.fromEntries(
+  data.stocks.map((s) => [s.symbol, { titulo: `${s.symbol}${STOCK_NAMES[s.symbol] ? ` · ${STOCK_NAMES[s.symbol]}` : ''}`, nota: 'Precio en pesos. Cierre diario.', especie: s.symbol, formato: 'ars', tipo: 'stocks' }]),
+);
+const rowKey = (r: Quote) => r.symbol;
 
 const cols: Column<Quote>[] = [
   { key: 'sym', label: 'Especie', v: (r) => r.symbol, html: (r) => `<span class="sym">${escapeHtml(r.symbol)}<small>${escapeHtml(STOCK_NAMES[r.symbol] ?? '')}</small></span>` },
@@ -56,15 +61,23 @@ const cols: Column<Quote>[] = [
   </div>
 
   <section class="section card" id="panel-lider" aria-labelledby="pl-title">
-    <div class="section-head"><div><h2 id="pl-title">Panel líder</h2><p>Tocá una columna para ordenar.</p></div></div>
-    <DataTable rows={b.rows.sort((x, y) => y.monto - x.monto)} columns={cols} caption="Acciones del panel líder" sortKey="monto" mercado="arg_stocks" />
+    <div class="section-head"><div><h2 id="pl-title">Panel líder</h2><p>Tocá una acción para ver su gráfico.</p></div></div>
+    <DataTable rows={b.rows.sort((x, y) => y.monto - x.monto)} columns={cols} caption="Acciones del panel líder" sortKey="monto" mercado="arg_stocks" rowKey={rowKey} />
   </section>
 
   <AdSlot slot="inline" />
 
   <section class="section card" aria-labelledby="pg-title">
-    <div class="section-head"><div><h2 id="pg-title">Panel general</h2><p>Resto de las acciones con cotización, ordenadas por monto operado.</p></div></div>
-    <DataTable rows={general} columns={cols} caption="Acciones del panel general" sortKey="monto" mercado="arg_stocks" note="Monto operado en pesos. Compra y venta: mejores puntas al momento de la actualización." />
+    <div class="section-head"><div><h2 id="pg-title">Panel general</h2><p>Resto de las acciones con cotización, ordenadas por monto operado. Tocá una para ver su gráfico.</p></div></div>
+    <DataTable rows={general} columns={cols} caption="Acciones del panel general" sortKey="monto" mercado="arg_stocks" rowKey={rowKey} note="Monto operado en pesos. Compra y venta: mejores puntas al momento de la actualización." />
   </section>
 
+  <script id="acciones-graficos" type="application/json" set:html={JSON.stringify(graficos).replace(/</g, '\\u003c')} />
 </Base>
+
+<script>
+  import { graficosEnFilas } from '../scripts/graficos-filas';
+  const el = document.getElementById('acciones-graficos');
+  const index = el ? JSON.parse(el.textContent || '{}') : {};
+  document.querySelectorAll<HTMLTableElement>('table[data-sortable]').forEach((t) => graficosEnFilas(t, index));
+</script>
