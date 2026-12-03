@@ -314,7 +314,6 @@ const routes = [
   [/^\/api\.argentinadatos\.com\/v1\/finanzas\/indices\/riesgo-pais$/, () => riesgoHistory()],
   [/^\/api\.argentinadatos\.com\/v1\/finanzas\/indices\/inflacion$/, () => fx.inf],
   [/^\/api\.argentinadatos\.com\/v1\/finanzas\/indices\/inflacionInteranual$/, () => fx.ia],
-  [/^\/api\.argentinadatos\.com\/v1\/finanzas\/tasas\/plazoFijo$/, () => fx.pf],
   [/^\/data912\.com\/live\/arg_stocks$/, () => expand(fx.stocks)],
   [/^\/data912\.com\/live\/arg_bonds$/, () => expand(fx.bonds)],
   [/^\/data912\.com\/live\/arg_notes$/, () => expand(fx.notes)],
