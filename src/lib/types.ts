@@ -96,13 +96,6 @@ export interface FxRate {
   fecha: string;
 }
 
-export interface PlazoFijo {
-  entidad: string;
-  tna: number;
-  tnaNoClientes: number | null;
-  enlace: string | null;
-}
-
 /** Compras netas de divisas del BCRA en el mercado de cambios, en millones de USD. */
 export interface ComprasBcra {
   /** Fecha del último dato publicado (AAAA-MM-DD). El BCRA publica con 2 o 3 días hábiles de demora. */
@@ -180,7 +173,6 @@ export interface SiteData {
   adrs: Quote[];
   crypto: Crypto[];
   fx: FxRate[];
-  plazoFijo: PlazoFijo[];
   /** Puede faltar en snapshots viejos o si la API del BCRA no respondió nunca. */
   bcra?: ComprasBcra | null;
   /** Puede faltar en snapshots viejos. */

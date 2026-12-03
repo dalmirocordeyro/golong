@@ -4,7 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import { SITE } from '../site.config';
 import {
-  buildDollars, fetchCauciones, fetchComprasBcra, fetchFuturos, fetchCrypto, fetchDollarHistories, fetchDollarQuotes, fetchFx, fetchInflacion, fetchMarket, fetchPlazoFijo, fetchRiesgo,
+  buildDollars, fetchCauciones, fetchComprasBcra, fetchFuturos, fetchCrypto, fetchDollarHistories, fetchDollarQuotes, fetchFx, fetchInflacion, fetchMarket, fetchRiesgo,
 } from './sources';
 import { fetchJSON } from './upstream';
 import type { SiteData, SourceKey, SourceStatus, Point } from './types';
@@ -27,13 +27,12 @@ async function loadPrevious(): Promise<SiteData | null> {
 
 async function build(): Promise<SiteData> {
   const prevP = loadPrevious();
-  const [quotes, fx, hist, riesgo, inflacion, plazoFijo, market, crypto, bcra, cauciones, futuros] = await Promise.all([
+  const [quotes, fx, hist, riesgo, inflacion, market, crypto, bcra, cauciones, futuros] = await Promise.all([
     settle(fetchDollarQuotes()),
     settle(fetchFx()),
     settle(fetchDollarHistories()),
     settle(fetchRiesgo()),
     settle(fetchInflacion()),
-    settle(fetchPlazoFijo()),
     settle(fetchMarket()),
     settle(fetchCrypto()),
     settle(fetchComprasBcra()),
@@ -48,7 +47,7 @@ async function build(): Promise<SiteData> {
   };
   const sources: Record<SourceKey, SourceStatus> = {
     dolarapi: status(quotes, fx),
-    argentinadatos: status(hist, riesgo, inflacion, plazoFijo),
+    argentinadatos: status(hist, riesgo, inflacion),
     data912: status(market),
     coingecko: status(crypto),
     bcra: status(bcra),
@@ -101,7 +100,6 @@ async function build(): Promise<SiteData> {
     ...m,
     crypto: pickOr(crypto, (p) => p.crypto, [], 'cripto (CoinGecko)'),
     fx: pickOr(fx, (p) => p.fx, [], 'otras monedas'),
-    plazoFijo: pickOr(plazoFijo, (p) => p.plazoFijo, [], 'plazo fijo'),
     bcra: pickOr(bcra, (p) => p.bcra ?? null, null, 'compras de divisas (BCRA)'),
     cauciones: pickOr(cauciones, (p) => p.cauciones ?? [], [], 'cauciones (BYMA)'),
     futuros: pickOr(futuros, (p) => p.futuros ?? null, null, 'dólar futuro (A3)'),

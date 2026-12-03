@@ -6,7 +6,7 @@ import { LETRAS, LETRA_INFO } from '../content/letras';
 import { arDateKey } from './format';
 import { compactHistory, lastBefore } from './series';
 import { AMBITO_RIESGO_URL, BYMA_CAUCIONES_BODY, BYMA_CAUCIONES_URL, COINGECKO_URL, normalizeCauciones, normalizeCrypto, parseAmbitoRiesgo, type BymaCaucion, type CgRow } from './sources-client';
-import type { Bond, Caucion, ComprasBcra, Crypto, Dollar, DollarSlug, FuturoDolar, Futuros, FxRate, Inflacion, Letra, PlazoFijo, Point, Quote, Riesgo } from './types';
+import type { Bond, Caucion, ComprasBcra, Crypto, Dollar, DollarSlug, FuturoDolar, Futuros, FxRate, Inflacion, Letra, Point, Quote, Riesgo } from './types';
 
 // ── DolarApi.com + ArgentinaDatos (historial) ───────────────
 
@@ -65,7 +65,7 @@ export function buildDollars(quotes: DolarApiItem[], histories: Record<string, P
   return out;
 }
 
-// ── ArgentinaDatos: riesgo país, inflación, plazo fijo ──────
+// ── ArgentinaDatos: riesgo país e inflación ──────
 
 export async function fetchRiesgo(): Promise<Riesgo> {
   const [rows, ultimo, ambito] = await Promise.all([
@@ -142,47 +142,6 @@ export async function fetchComprasBcra(): Promise<ComprasBcra> {
     diario: diario.slice(-400),
     mensual: [...meses].sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => [k, Math.round(v * 10) / 10] as Point),
   };
-}
-
-interface AdPlazoFijo { entidad: string; tnaClientes: number; tnaNoClientes: number; enlace: string | null }
-export async function fetchPlazoFijo(): Promise<PlazoFijo[]> {
-  const rows = await fetchJSON<AdPlazoFijo[]>('https://api.argentinadatos.com/v1/finanzas/tasas/plazoFijo');
-  return rows
-    .filter((r) => r.tnaClientes > 0)
-    .map((r) => ({
-      entidad: prettyBank(r.entidad),
-      tna: r.tnaClientes,
-      tnaNoClientes: r.tnaNoClientes > 0 ? r.tnaNoClientes : null,
-      enlace: r.enlace?.trim() || null,
-    }))
-    .sort((a, b) => b.tna - a.tna);
-}
-
-function prettyBank(s: string): string {
-  const special: Record<string, string> = {
-    'BANCO DE LA NACION ARGENTINA': 'Banco Nación',
-    'BANCO DE GALICIA Y BUENOS AIRES S.A.': 'Banco Galicia',
-    'BANCO BBVA ARGENTINA S.A.': 'BBVA',
-    'BANCO SANTANDER ARGENTINA S.A.': 'Santander',
-    'BANCO DE LA PROVINCIA DE BUENOS AIRES': 'Banco Provincia',
-    'BANCO DE LA CIUDAD DE BUENOS AIRES': 'Banco Ciudad',
-    'INDUSTRIAL AND COMMERCIAL BANK OF CHINA (ARGENTINA) S.A.U.': 'ICBC',
-    'BANCO DE LA PROVINCIA DE CORDOBA S.A.': 'Bancor',
-    UALA: 'Ualá',
-  };
-  if (special[s]) return special[s];
-  if (s !== s.toUpperCase()) return s;
-  return s
-    .toLowerCase()
-    .replace(/\s*(sociedad anonima|s\.\s?a\.?(\s?u\.?)?)\s*$/i, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/(^|\s)\S/g, (c) => c.toUpperCase())
-    .replace(/\b(De|Del|La|Y)\b/g, (w) => w.toLowerCase())
-    .replace(/\bCmf\b/, 'CMF')
-    .replace(/\bBica\b/, 'BICA')
-    .replace(/\bVoii\b/, 'VOII')
-    .replace(/\bReba\b/, 'Reba');
 }
 
 // ── data912: acciones, bonos, CEDEARs, ADRs ────────────────
