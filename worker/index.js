@@ -8,6 +8,8 @@
 // /api/mercado?p=arg_bonds,arg_notes&s=AL30,AL30D → panel de data912 (acciones, bonos, CEDEARs, ADRs) en formato
 // compacto: { panel: { t, r: [[símbolo, precio, var %, compra, venta, volumen], ...] } }. s (opcional) filtra especies.
 // 30 segundos de caché: todos los visitantes comparten la misma consulta.
+//
+// /api/historia?t=AL30D → cierres diarios de esa especie en data912: { t, p: [[fecha, cierre], ...] }. Una hora de caché.
 
 const PERMITIDOS = new Set([
   '^VIX', 'DX-Y.NYB', '^TNX', 'ZN=F', '^GSPC', 'ES=F', 'QQQ', 'NQ=F', '^DJI', 'YM=F',
@@ -22,6 +24,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/api/cotizaciones') return cotizaciones(url, ctx);
     if (url.pathname === '/api/mercado') return mercado(url, ctx);
+    if (url.pathname === '/api/historia') return historia(url, ctx);
     return env.ASSETS.fetch(request);
   },
 };
@@ -99,5 +102,34 @@ async function panel(p, ctx) {
     return d;
   } catch {
     return null;
+  }
+}
+
+const HISTORIA_SEG = 3600;
+
+async function historia(url, ctx) {
+  const t = (url.searchParams.get('t') || '').toUpperCase();
+  const tipo = { stocks: 'stocks', cedears: 'cedears' }[url.searchParams.get('c')] || 'bonds';
+  const respuesta = (cuerpo, status = 200, seg = HISTORIA_SEG) =>
+    new Response(JSON.stringify(cuerpo), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${seg}` } });
+  if (!/^[A-Z0-9.]{2,10}$/.test(t)) return respuesta({ error: 'especie inválida' }, 400, 60);
+  const cache = caches.default;
+  const clave = new Request(`https://cache.dolarahora.com.ar/historia/${tipo}/${t}`);
+  const guardada = await cache.match(clave);
+  if (guardada) return guardada;
+  try {
+    const r = await fetch(`https://data912.com/historical/${tipo}/${encodeURIComponent(t)}`, { headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0 (compatible; dolarahora/1.0)' } });
+    if (!r.ok) return respuesta({ error: `data912 ${r.status}` }, 502, 60);
+    const filas = await r.json();
+    const p = (Array.isArray(filas) ? filas : [])
+      .filter((f) => f && typeof f.date === 'string' && typeof f.c === 'number' && f.c > 0)
+      .map((f) => [f.date.slice(0, 10), f.c])
+      .sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    if (!p.length) return respuesta({ error: 'sin datos' }, 404, 600);
+    const res = respuesta({ t, p });
+    ctx.waitUntil(cache.put(clave, res.clone()));
+    return res;
+  } catch {
+    return respuesta({ error: 'data912 no responde' }, 502, 60);
   }
 }
