@@ -242,7 +242,7 @@ export async function fetchMarket() {
     .filter((s) => s.c > 0)
     // fuera las especies en dólares (sufijo D / .D) y clases poco líquidas
     .filter((s) => !(/D$/.test(s.symbol) && stockSyms.has(s.symbol.replace(/\.?D$/, ''))))
-    .filter((s) => !['TECOD', 'TGN4D', 'TGSUD', 'BMA.D', 'MOLA5', 'MOLI5', 'REITC', 'REITD'].includes(s.symbol))
+    .filter((s) => !['TECOD', 'TGN4D', 'TGSUD', 'BMA.D', 'MOLA5', 'MOLI5', 'REITC', 'REITD', 'A3'].includes(s.symbol))
     .map((s) => q(s))
     .sort((a, b) => b.monto - a.monto);
 
