@@ -24,9 +24,9 @@ const rowKey = (r: Quote) => r.symbol;
 const tocar = hist.size ? 'Tocá un CEDEAR para ver su gráfico de 5 años. ' : '';
 const cols: Column<Quote>[] = [
   { key: 'sym', label: 'CEDEAR', v: (r) => r.symbol, html: (r) => `<span class="sym">${escapeHtml(r.symbol)}<small>${escapeHtml(CEDEAR_NAMES[r.symbol] ?? '')}</small></span>` },
-  { key: 'price', label: 'Precio', v: (r) => r.price, html: (r) => `$${price(r.price)}` },
-  { key: 'pct', label: 'Var. %', v: (r) => r.pct, html: (r) => deltaHtml(r.pct, { plain: true }) },
-  { key: 'monto', label: 'Monto', v: (r) => r.monto, html: (r) => `$${compact(r.monto)}`, opt: true },
+  { key: 'price', label: 'Precio', v: (r) => r.price, html: (r) => `$${price(r.price)}`, m: (r) => `${r.symbol}:c`, mf: 'ars' },
+  { key: 'pct', label: 'Var. %', v: (r) => r.pct, html: (r) => deltaHtml(r.pct, { plain: true }), m: (r) => `${r.symbol}:pct`, mf: 'pct' },
+  { key: 'monto', label: 'Monto', v: (r) => r.monto, html: (r) => `$${compact(r.monto)}`, opt: true, m: (r) => `${r.symbol}:monto`, mf: 'ars-c' },
 ];
 const etfCols: Column<Quote>[] = [
   { key: 'sym', label: 'ETF', v: (r) => r.symbol, html: (r) => `<span class="sym">${escapeHtml(r.symbol)}<small>${escapeHtml(ETF_INFO[r.symbol][0])}</small></span>` },
@@ -40,20 +40,20 @@ const etfCols: Column<Quote>[] = [
     <p class="lead">Acciones y ETFs del exterior que cotizan en pesos en BYMA. Precios por certificado, con demora.</p>
     <div class="status-line">
       <span class="pill" data-market-status data-state="closed"><span class="dot"></span><span class="lbl">Mercado</span></span>
-      <Updated iso={data.generatedAt} prefix="Datos de " />
+      <Updated iso={data.generatedAt} prefix="Datos de " live="mercado" />
     </div>
   </section>
 
   <section class="card" aria-labelledby="etf-title">
     <div class="section-head"><div><h2 id="etf-title">ETFs</h2><p>{etfRows.length} ETFs: índices, sectores (tecnología, semiconductores, finanzas, energía…), emergentes, materias primas y cripto.</p></div></div>
-    <DataTable rows={etfRows} columns={etfCols} caption="CEDEARs de ETFs" sortKey="tipo" sortDir="ascending" rowKey={rowKey} note={hist.size ? 'Tocá un ETF para ver su gráfico de 5 años.' : undefined} />
+    <DataTable rows={etfRows} columns={etfCols} caption="CEDEARs de ETFs" sortKey="tipo" sortDir="ascending" rowKey={rowKey} mercado="arg_cedears" note={hist.size ? 'Tocá un ETF para ver su gráfico de 5 años.' : undefined} />
   </section>
 
   <AdSlot slot="inline" />
 
   <section class="section card" aria-labelledby="ced-title">
     <div class="section-head"><div><h2 id="ced-title">Acciones</h2><p>Las {stockRows.length} más operadas del día en BYMA. {tocar}Tocá una columna para ordenar.</p></div></div>
-    <DataTable rows={stockRows} columns={cols} caption="CEDEARs de acciones" sortKey="monto" note="Monto operado en pesos." rowKey={rowKey} />
+    <DataTable rows={stockRows} columns={cols} caption="CEDEARs de acciones" sortKey="monto" note="Monto operado en pesos." rowKey={rowKey} mercado="arg_cedears" />
   </section>
 
   <script id="hist-index" type="application/json" set:html={histJson} />

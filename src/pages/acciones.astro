@@ -19,11 +19,11 @@ const down = [...b.rows].sort((x, y) => x.pct - y.pct).slice(0, 3);
 
 const cols: Column<Quote>[] = [
   { key: 'sym', label: 'Especie', v: (r) => r.symbol, html: (r) => `<span class="sym">${escapeHtml(r.symbol)}<small>${escapeHtml(STOCK_NAMES[r.symbol] ?? '')}</small></span>` },
-  { key: 'price', label: 'Precio', v: (r) => r.price, html: (r) => `$${price(r.price)}` },
-  { key: 'pct', label: 'Var. %', v: (r) => r.pct, html: (r) => deltaHtml(r.pct, { plain: true }) },
-  { key: 'monto', label: 'Monto', v: (r) => r.monto, html: (r) => `$${compact(r.monto)}`, opt: true },
-  { key: 'bid', label: 'Compra', v: (r) => r.bid, html: (r) => (r.bid ? `$${price(r.bid)}` : '—'), opt: true },
-  { key: 'ask', label: 'Venta', v: (r) => r.ask, html: (r) => (r.ask ? `$${price(r.ask)}` : '—'), opt: true },
+  { key: 'price', label: 'Precio', v: (r) => r.price, html: (r) => `$${price(r.price)}`, m: (r) => `${r.symbol}:c`, mf: 'ars' },
+  { key: 'pct', label: 'Var. %', v: (r) => r.pct, html: (r) => deltaHtml(r.pct, { plain: true }), m: (r) => `${r.symbol}:pct`, mf: 'pct' },
+  { key: 'monto', label: 'Monto', v: (r) => r.monto, html: (r) => `$${compact(r.monto)}`, opt: true, m: (r) => `${r.symbol}:monto`, mf: 'ars-c' },
+  { key: 'bid', label: 'Compra', v: (r) => r.bid, html: (r) => (r.bid ? `$${price(r.bid)}` : '—'), opt: true, m: (r) => `${r.symbol}:bid`, mf: 'ars' },
+  { key: 'ask', label: 'Venta', v: (r) => r.ask, html: (r) => (r.ask ? `$${price(r.ask)}` : '—'), opt: true, m: (r) => `${r.symbol}:ask`, mf: 'ars' },
 ];
 ---
 <Base title="Acciones del Merval hoy: panel líder y panel general" description="Cotización de las acciones argentinas hoy: panel líder del Merval y panel general con precio, variación diaria y monto operado." crumbs={[{ label: 'Acciones', href: '/acciones' }]}>
@@ -32,7 +32,7 @@ const cols: Column<Quote>[] = [
     <p class="lead">Panel líder y panel general de BYMA. Precios en pesos con demora.</p>
     <div class="status-line">
       <span class="pill" data-market-status data-state="closed"><span class="dot"></span><span class="lbl">Mercado</span></span>
-      <Updated iso={data.generatedAt} prefix="Datos de " />
+      <Updated iso={data.generatedAt} prefix="Datos de " live="mercado" />
     </div>
   </section>
 
@@ -57,14 +57,14 @@ const cols: Column<Quote>[] = [
 
   <section class="section card" id="panel-lider" aria-labelledby="pl-title">
     <div class="section-head"><div><h2 id="pl-title">Panel líder</h2><p>Tocá una columna para ordenar.</p></div></div>
-    <DataTable rows={b.rows.sort((x, y) => y.monto - x.monto)} columns={cols} caption="Acciones del panel líder" sortKey="monto" />
+    <DataTable rows={b.rows.sort((x, y) => y.monto - x.monto)} columns={cols} caption="Acciones del panel líder" sortKey="monto" mercado="arg_stocks" />
   </section>
 
   <AdSlot slot="inline" />
 
   <section class="section card" aria-labelledby="pg-title">
     <div class="section-head"><div><h2 id="pg-title">Panel general</h2><p>Resto de las acciones con cotización, ordenadas por monto operado.</p></div></div>
-    <DataTable rows={general} columns={cols} caption="Acciones del panel general" sortKey="monto" note="Monto operado en pesos. Compra y venta: mejores puntas al momento de la actualización." />
+    <DataTable rows={general} columns={cols} caption="Acciones del panel general" sortKey="monto" mercado="arg_stocks" note="Monto operado en pesos. Compra y venta: mejores puntas al momento de la actualización." />
   </section>
 
 </Base>

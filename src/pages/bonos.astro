@@ -18,18 +18,18 @@ const gd30 = data.bonds.find((b) => b.symbol === 'GD30');
 
 const colsUsd: Column<Bond>[] = [
   { key: 'sym', label: 'Bono', v: (r) => r.symbol, html: (r) => `<span class="sym">${escapeHtml(r.symbol)}<small>${escapeHtml(r.nombre)} · Ley ${r.ley === 'NY' ? 'NY' : 'local'}</small></span>` },
-  { key: 'usd', label: 'Precio US$', v: (r) => r.priceUsd, html: (r) => (r.priceUsd ? `US$${price(r.priceUsd)}` : '—') },
-  { key: 'pctusd', label: 'Var. US$', v: (r) => r.pctUsd, html: (r) => deltaHtml(r.pctUsd, { plain: true }) },
-  { key: 'ars', label: 'Precio $', v: (r) => r.price, html: (r) => `$${price(r.price)}` },
-  { key: 'pct', label: 'Var. $', v: (r) => r.pct, html: (r) => deltaHtml(r.pct, { plain: true }), opt: true },
-  { key: 'mep', label: 'MEP implícito', v: (r) => r.mep, html: (r) => (r.mep ? `$${price(r.mep)}` : '—') },
-  { key: 'monto', label: 'Monto $', v: (r) => r.monto, html: (r) => `$${compact(r.monto)}`, opt: true },
+  { key: 'usd', label: 'Precio US$', v: (r) => r.priceUsd, html: (r) => (r.priceUsd ? `US$${price(r.priceUsd)}` : '—'), m: (r) => `${r.symbol}D:c`, mf: 'usd' },
+  { key: 'pctusd', label: 'Var. US$', v: (r) => r.pctUsd, html: (r) => deltaHtml(r.pctUsd, { plain: true }), m: (r) => `${r.symbol}D:pct`, mf: 'pct' },
+  { key: 'ars', label: 'Precio $', v: (r) => r.price, html: (r) => `$${price(r.price)}`, m: (r) => `${r.symbol}:c`, mf: 'ars' },
+  { key: 'pct', label: 'Var. $', v: (r) => r.pct, html: (r) => deltaHtml(r.pct, { plain: true }), opt: true, m: (r) => `${r.symbol}:pct`, mf: 'pct' },
+  { key: 'mep', label: 'MEP implícito', v: (r) => r.mep, html: (r) => (r.mep ? `$${price(r.mep)}` : '—'), m: (r) => `${r.symbol}:mep`, mf: 'ars' },
+  { key: 'monto', label: 'Monto $', v: (r) => r.monto, html: (r) => `$${compact(r.monto)}`, opt: true, m: (r) => `${r.symbol}:monto100`, mf: 'ars-c' },
 ];
 const colsPesos: Column<Quote>[] = [
   { key: 'sym', label: 'Título', v: (r) => r.symbol, html: (r) => `<span class="sym">${escapeHtml(r.symbol)}<small>${escapeHtml(BOND_NAMES[r.symbol] ?? '')}</small></span>` },
-  { key: 'price', label: 'Precio', v: (r) => r.price, html: (r) => `$${price(r.price)}` },
-  { key: 'pct', label: 'Var. %', v: (r) => r.pct, html: (r) => deltaHtml(r.pct, { plain: true }) },
-  { key: 'monto', label: 'Monto', v: (r) => r.monto, html: (r) => `$${compact(r.monto)}`, opt: true },
+  { key: 'price', label: 'Precio', v: (r) => r.price, html: (r) => `$${price(r.price)}`, m: (r) => `${r.symbol}:c`, mf: 'ars' },
+  { key: 'pct', label: 'Var. %', v: (r) => r.pct, html: (r) => deltaHtml(r.pct, { plain: true }), m: (r) => `${r.symbol}:pct`, mf: 'pct' },
+  { key: 'monto', label: 'Monto', v: (r) => r.monto, html: (r) => `$${compact(r.monto)}`, opt: true, m: (r) => `${r.symbol}:monto100`, mf: 'ars-c' },
 ];
 ---
 <Base title="Bonos argentinos hoy: AL30, GD30 y soberanos en dólares" description="Cotización de los bonos soberanos argentinos hoy: AL30, GD30, AL35, GD35, AE38 y más. Precio en dólares y en pesos, variación y MEP implícito." crumbs={[{ label: 'Bonos', href: '/bonos' }]}>
@@ -38,20 +38,20 @@ const colsPesos: Column<Quote>[] = [
     <p class="lead">Bonos soberanos en dólares (Bonares y Globales) y títulos en pesos. Precios cada 100 nominales, con demora.</p>
     <div class="status-line">
       <span class="pill" data-market-status data-state="closed"><span class="dot"></span><span class="lbl">Mercado</span></span>
-      <Updated iso={data.generatedAt} prefix="Datos de " />
+      <Updated iso={data.generatedAt} prefix="Datos de " live="mercado" />
     </div>
   </section>
 
   <div class="grid g-4">
-    {al30 && <StatTile label="AL30D" note="Bonar 2030 · ley local"><Delta slot="delta" value={al30.pctUsd} />US${price(al30.priceUsd)}</StatTile>}
-    {gd30 && <StatTile label="GD30D" note="Global 2030 · ley NY"><Delta slot="delta" value={gd30.pctUsd} />US${price(gd30.priceUsd)}</StatTile>}
+    {al30 && <StatTile label="AL30D" note="Bonar 2030 · ley local"><span slot="delta" data-m="AL30D:pct" data-mf="pct"><Delta value={al30.pctUsd} /></span><span data-m="AL30D:c" data-mf="usd">US${price(al30.priceUsd)}</span></StatTile>}
+    {gd30 && <StatTile label="GD30D" note="Global 2030 · ley NY"><span slot="delta" data-m="GD30D:pct" data-mf="pct"><Delta value={gd30.pctUsd} /></span><span data-m="GD30D:c" data-mf="usd">US${price(gd30.priceUsd)}</span></StatTile>}
     <StatTile label="Riesgo país" href="/riesgo-pais" note="Puntos básicos"><Delta slot="delta" value={data.riesgo.varPts} mode="pts" live="r:var" /><span data-live="r:valor" data-v={data.riesgo.valor}>{num(data.riesgo.valor, 0)}</span></StatTile>
     {mepVals.length > 0 && <StatTile label="MEP implícito (rango)" href="/dolar/mep" note="Según el bono que uses"><span style="font-size:.82em">${num(Math.min(...mepVals), 0)}–{num(Math.max(...mepVals), 0)}</span></StatTile>}
   </div>
 
   <section class="section card" aria-labelledby="usd-title">
     <div class="section-head"><div><h2 id="usd-title">Soberanos en dólares</h2><p>Tocá una columna para ordenar.</p></div></div>
-    <DataTable rows={data.bonds} columns={colsUsd} caption="Bonos soberanos en dólares" note="Precio en dólares: especie D (MEP). MEP implícito = precio en pesos ÷ precio en dólares." />
+    <DataTable rows={data.bonds} columns={colsUsd} caption="Bonos soberanos en dólares" mercado="arg_bonds" note="Precio en dólares: especie D (MEP). MEP implícito = precio en pesos ÷ precio en dólares." />
   </section>
 
   <AdSlot slot="inline" />
@@ -59,7 +59,7 @@ const colsPesos: Column<Quote>[] = [
   {data.bondsPesos.length > 0 && (
     <section class="section card" aria-labelledby="ars-title">
       <div class="section-head"><div><h2 id="ars-title">Títulos en pesos</h2><p>Bonos ajustados por CER, Boncaps y otros.</p></div></div>
-      <DataTable rows={data.bondsPesos} columns={colsPesos} caption="Títulos públicos en pesos" sortKey="monto" />
+      <DataTable rows={data.bondsPesos} columns={colsPesos} caption="Títulos públicos en pesos" sortKey="monto" mercado="arg_bonds" />
     </section>
   )}
 
