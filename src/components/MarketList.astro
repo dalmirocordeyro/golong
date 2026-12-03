@@ -2,15 +2,17 @@
 import type { Quote } from '../lib/types';
 import { price } from '../lib/format';
 import Delta from './Delta.astro';
-interface Props { rows: Quote[]; cur?: string; href: string; names?: Record<string, string>; priceOf?: 'price' }
-const { rows, cur = '$', href, names = {} } = Astro.props;
+interface Props { rows: Quote[]; cur?: string; href: string; names?: Record<string, string>; priceOf?: 'price'; mercado?: string; sufijo?: string }
+// mercado: panel de data912 para actualizar en vivo (ver scripts/mercado.ts); sufijo "D" = especie en dólares
+const { rows, cur = '$', href, names = {}, mercado, sufijo = '' } = Astro.props;
+const mf = cur === 'US$' ? 'usd' : 'ars';
 ---
-<div class="movers">
+<div class="movers" data-mercado={mercado}>
   {rows.map((r) => (
     <a href={href}>
       <span class="sym">{r.symbol}{names[r.symbol] && <small class="muted" style="font-weight:450;margin-left:6px">{names[r.symbol]}</small>}</span>
-      <span class="px num">{cur}{price(r.price)}</span>
-      <Delta value={r.pct} />
+      <span class="px num" data-m={mercado ? `${r.symbol}${sufijo}:c` : undefined} data-mf={mercado ? mf : undefined}>{cur}{price(r.price)}</span>
+      {mercado ? <span data-m={`${r.symbol}${sufijo}:pct`} data-mf="pct"><Delta value={r.pct} /></span> : <Delta value={r.pct} />}
     </a>
   ))}
 </div>
