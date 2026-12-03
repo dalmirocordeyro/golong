@@ -9,6 +9,15 @@ type Fila = [string, number, number, number, number, number]; // símbolo, preci
 
 const tablas = [...document.querySelectorAll<HTMLElement>('[data-mercado]')];
 const paneles = [...new Set(tablas.flatMap((t) => (t.dataset.mercado || '').split(',')).filter(Boolean))];
+// Solo las especies que muestra la página (el MEP implícito necesita también la especie D)
+const especies = [
+  ...new Set(
+    [...document.querySelectorAll<HTMLElement>('[data-m]')].flatMap((el) => {
+      const [sym, dato] = (el.dataset.m || '').split(':');
+      return dato === 'mep' ? [sym, sym + 'D'] : [sym];
+    }),
+  ),
+].sort();
 
 /** Valor de una celda: "AL30:c", "AL30D:pct", "AL30:mep" (pesos ÷ dólares), "AL30:monto100" (bonos: precio cada 100). */
 function valor(expr: string, m: Map<string, Fila>): number | null {
@@ -70,7 +79,7 @@ function pintar(el: HTMLElement, v: number) {
 }
 
 async function actualizar() {
-  const r = await fetch(`/api/mercado?p=${paneles.join(',')}`, { cache: 'no-store' });
+  const r = await fetch(`/api/mercado?p=${paneles.join(',')}&s=${encodeURIComponent(especies.join(','))}`, { cache: 'no-store' });
   if (!r.ok) throw new Error(String(r.status));
   const d: Record<string, { t: number; r: Fila[] }> = await r.json();
   const m = new Map<string, Fila>();
