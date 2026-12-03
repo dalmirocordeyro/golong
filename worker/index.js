@@ -5,8 +5,8 @@
 // Yahoo no deja que el navegador lo consulte directo; este Worker hace de intermediario,
 // solo para los símbolos que usa el sitio y con un minuto de caché por símbolo.
 //
-// /api/mercado?p=arg_bonds,arg_notes → panel de data912 (acciones, bonos, CEDEARs, ADRs) en formato
-// compacto: { panel: { t, r: [[símbolo, precio, var %, compra, venta, volumen], ...] } }.
+// /api/mercado?p=arg_bonds,arg_notes&s=AL30,AL30D → panel de data912 (acciones, bonos, CEDEARs, ADRs) en formato
+// compacto: { panel: { t, r: [[símbolo, precio, var %, compra, venta, volumen], ...] } }. s (opcional) filtra especies.
 // 30 segundos de caché: todos los visitantes comparten la misma consulta.
 
 const PERMITIDOS = new Set([
@@ -66,11 +66,13 @@ const MERCADO_SEG = 30;
 
 async function mercado(url, ctx) {
   const pedidos = [...new Set((url.searchParams.get('p') || '').split(','))].filter((p) => PANELES.has(p)).slice(0, 4);
+  const s = (url.searchParams.get('s') || '').split(',').filter(Boolean);
+  const solo = s.length ? new Set(s.slice(0, 600)) : null;
   const out = {};
   await Promise.all(
     pedidos.map(async (p) => {
       const d = await panel(p, ctx);
-      if (d) out[p] = d;
+      if (d) out[p] = solo ? { t: d.t, r: d.r.filter((f) => solo.has(f[0])) } : d;
     }),
   );
   return new Response(JSON.stringify(out), {
