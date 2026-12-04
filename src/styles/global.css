@@ -138,6 +138,12 @@ main { padding-bottom: 48px; }
   .header-row .nav + .nav { grid-column: 2; grid-row: 2; border-top: 1px solid var(--border); align-self: stretch; }
   .header-row .header-tools { grid-column: 3; grid-row: 2; border-top: 1px solid var(--border); align-self: stretch; }
 }
+/* Entre 1240 y 1365 px el piso de Argentina queda justo: un poco menos de aire entre links. */
+@media (min-width: 1240px) and (max-width: 1365px) {
+  .header-row { column-gap: 16px; }
+  .header-row .nav-piso { width: 68px; }
+  .header-row .nav a { padding-left: 5px; padding-right: 5px; }
+}
 .nav-piso {
   flex: none; width: 76px; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.09em;
   text-transform: uppercase; color: var(--muted);
@@ -151,7 +157,7 @@ main { padding-bottom: 48px; }
 }
 .nav a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
 .nav a[aria-current='page'] { color: var(--text); background: var(--surface-2); }
-.nav a.especial, .nav a.alerta, .nav a.tech { margin-right: 4px; }
+.nav a.especial, .nav a.alerta, .nav a.tech, .nav a.campo { margin-right: 4px; }
 /* Acceso destacado a la calculadora de carry trade */
 .nav a.destacado, .nav-mobile a.destacado {
   color: var(--accent-ink); background: var(--accent-wash); border: 1px solid var(--accent-wash); font-weight: 650;
@@ -205,7 +211,20 @@ main { padding-bottom: 48px; }
 .nav a.tech[aria-current='page'], .nav-mobile a.tech[aria-current='page'] {
   color: #fff; background-position: 100% 0; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #0891b2;
 }
-@media (prefers-reduced-motion: reduce) { .nav a.especial, .nav-mobile a.especial, .nav a.alerta, .nav-mobile a.alerta, .nav a.tech, .nav-mobile a.tech { transition: none; } }
+/* Kilo Vivo y Agro: acceso destacado en verde campo */
+.nav a.campo, .nav-mobile a.campo {
+  color: #fff; font-weight: 650; border: 1px solid transparent;
+  background: linear-gradient(110deg, #365314, #4d7c0f 50%, #a16207) 0 0 / 200% 100%;
+  box-shadow: 0 3px 12px -4px rgba(77, 124, 15, 0.55);
+  transition: background-position 0.45s ease, box-shadow 0.2s ease;
+}
+.nav a.campo:hover, .nav-mobile a.campo:hover {
+  color: #fff; text-decoration: none; background-position: 100% 0; box-shadow: 0 4px 16px -4px rgba(161, 98, 7, 0.6);
+}
+.nav a.campo[aria-current='page'], .nav-mobile a.campo[aria-current='page'] {
+  color: #fff; background-position: 100% 0; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #4d7c0f;
+}
+@media (prefers-reduced-motion: reduce) { .nav a.especial, .nav-mobile a.especial, .nav a.alerta, .nav-mobile a.alerta, .nav a.tech, .nav-mobile a.tech, .nav a.campo, .nav-mobile a.campo { transition: none; } }
 .header-tools { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .icon-btn {
   display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
