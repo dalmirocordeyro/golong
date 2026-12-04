@@ -141,6 +141,40 @@ function yahooChart(sym) {
   };
 }
 
+// BCRA: series de la API de estadísticas monetarias (orden descendente, como la real).
+const BCRA_BASE = { 1: 47434, 4: 1643.53, 5: 1617.59, 7: 23.31, 8: 23.6, 11: 22.7, 12: 20.86, 13: 26.8, 14: 62.9, 15: 49208724, 16: 30259106, 17: 27693397, 21: 268590908, 24: 119931041, 25: 26.3, 26: 157387024, 30: 882.78, 31: 2227.68, 32: 1624.27, 40: 37.97, 43: 28137.76, 44: 24.25, 1187: 696.44, 1188: 1994.71, 1197: 175396.05, 1198: 99488.44, 1221: 44.89, 1227: 1.13, 1239: 88924360, 27: 2.2, 28: 33.1, 29: 21.8, 1199: 37.84, 1215: 77.19, 1216: 30.95, 1217: 31.51, 1218: 17.6, 1219: 62.96, 1240: 6.79 };
+const BCRA_MENSUALES = new Set([27, 28, 29, 1199, 1215, 1216, 1217, 1218, 1219, 1240]);
+function bcraSerie(id, url) {
+  const base = BCRA_BASE[id];
+  if (base == null) return { status: 404, results: [] };
+  const hoy = new Date().toISOString().slice(0, 10);
+  const desde = url.searchParams.get('desde') || '2016-01-01';
+  const hasta = url.searchParams.get('hasta') || hoy;
+  const limit = Number(url.searchParams.get('limit') || 1000);
+  const r = rng('bcra-serie' + id);
+  const tasa = base < 100;
+  const detalle = [];
+  let v = base;
+  if (BCRA_MENSUALES.has(id)) {
+    let [y, m] = [Number(hoy.slice(0, 4)), Number(hoy.slice(5, 7)) - 1];
+    while (true) {
+      if (m === 0) { m = 12; y--; }
+      const f = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+      if (f < desde) break;
+      if (f <= hasta) detalle.push({ fecha: f, valor: +v.toFixed(2) });
+      v = Math.max(0.1, v * (1 + (r() - 0.5) * 0.12));
+      m--;
+    }
+  } else {
+    for (let f = addDays(hoy, -3); f >= desde; f = addDays(f, -1)) {
+      if ([0, 6].includes(new Date(f + 'T12:00:00Z').getUTCDay())) continue;
+      if (f <= hasta) detalle.push({ fecha: f, valor: +v.toFixed(tasa ? 2 : 4) });
+      v = tasa ? Math.max(0.1, v + (r() - 0.5) * 0.4) : v / (1 + 0.0009 + (r() - 0.5) * 0.004);
+    }
+  }
+  return { status: 200, metadata: { resultset: { count: detalle.length, offset: 0, limit } }, results: [{ idVariable: id, detalle: detalle.slice(0, limit) }] };
+}
+
 // Mercado Agroganadero: tablas HTML en Windows-1252, como el sitio real. Martes, miércoles y viernes
 // son ruedas grandes; lunes y jueves entra poca hacienda y no se publica el INMAG ("- *").
 const arN = (v, d) => v.toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -397,6 +431,7 @@ const routes = [
   [/^\/data912\.com\/live\/usa_stocks$/, () => expand(fx.adrs.filter((a) => ['MELI', 'GLOB', 'VIST', 'DESP', 'BIOX', 'CAAP'].includes(a[0])))],
   [/^\/data912\.com\/historical\/(stocks|bonds|cedears)\/([A-Z0-9.]+)$/, (m) => tickerHistory(m[1], m[2])],
   [/^\/api\.bcra\.gob\.ar\/estadisticas\/v4\.0\/monetarias\/78$/, () => bcraCompras()],
+  [/^\/api\.bcra\.gob\.ar\/estadisticas\/v4\.0\/monetarias\/(\d+)$/, (m, url) => bcraSerie(Number(m[1]), url)],
   [/^\/api\.coingecko\.com\/api\/v3\/coins\/markets$/, () => fx.cg],
   [/^\/www\.mercadoagroganadero\.com\.ar\/dll\/hacienda2\.dll\/haciinfo000011$/, (m, url, body) => magIndice(body, 'I.N.M.A.G.')],
   [/^\/www\.mercadoagroganadero\.com\.ar\/dll\/hacienda2\.dll\/haciinfo000014$/, (m, url, body) => magIndice(body, 'I.G.M.A.G.')],
