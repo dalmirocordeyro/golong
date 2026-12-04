@@ -3,7 +3,7 @@ import Logo from './Logo.astro';
 const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/(index)?$/, '') || '/';
 
 // Dos pisos: Argentina y Mundo. En pantallas angostas, dos franjas deslizables.
-type Link = { href: string; label: string; destacado?: boolean; especial?: boolean; alerta?: boolean; tech?: boolean };
+type Link = { href: string; label: string; destacado?: boolean; especial?: boolean; alerta?: boolean; tech?: boolean; campo?: boolean };
 const argentina: Link[] = [
   { href: '/dolar', label: 'Dólar' },
   { href: '/brecha', label: 'Brecha' },
@@ -16,6 +16,7 @@ const argentina: Link[] = [
   { href: '/cauciones', label: 'Cauciones' },
   { href: '/dolar-futuro', label: 'Dólar futuro', destacado: true },
   { href: '/herramientas/carry-trade', label: 'Carry trade', destacado: true },
+  { href: '/agro', label: '🐄\u2009Kilo Vivo y Agro', campo: true },
 ];
 const mundo: Link[] = [
   { href: '/indicadores', label: '🌎 Indicadores Globales 🌎', especial: true },
@@ -27,7 +28,7 @@ const pisos = [
   { nombre: 'Argentina', links: argentina },
   { nombre: 'Mundo', links: mundo },
 ];
-const clases = (l: Link) => ({ destacado: l.destacado, especial: l.especial, alerta: l.alerta, tech: l.tech });
+const clases = (l: Link) => ({ destacado: l.destacado, especial: l.especial, alerta: l.alerta, tech: l.tech, campo: l.campo });
 const isActive = (href: string) => (href === '/dolar' ? path === '/dolar' || path.startsWith('/dolar/') : path === href);
 ---
 <header class="site-header">
