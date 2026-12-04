@@ -1,5 +1,6 @@
-// Configuración de Cloudflare Workers. Los archivos estáticos se sirven directo (gratis y sin límite);
-// el código de worker/index.js solo atiende /api/* (precios en vivo de los indicadores).
+// Configuración de Cloudflare Workers. Los archivos estáticos (scripts, estilos, imágenes, JSON) se sirven
+// directo, gratis y sin límite. El código de worker/index.js atiende /api/* (precios en vivo) y las páginas,
+// para registrar cada visita (ver registrarVisita en worker/index.js).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "dolarahora",
@@ -12,8 +13,11 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"],
+    // Páginas y /api/*: todo lo que no tiene un punto en la ruta (los archivos sí lo tienen).
+    "run_worker_first": ["/*", "!/*.*"],
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash"
-  }
+  },
+  // Registros del Worker (incluye cada visita) en el panel de Cloudflare: Workers & Pages > dolarahora > Logs.
+  "observability": { "enabled": true }
 }
