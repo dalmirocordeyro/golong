@@ -1,0 +1,142 @@
+---
+import Base from '../layouts/Base.astro';
+import Updated from '../components/Updated.astro';
+import { getBcraDatos, type VarBcra } from '../lib/bcra-datos';
+import { getSiteData } from '../lib/data';
+import { fechaBcra, valorBcra, variacionBcra } from '../lib/bcra-fmt';
+import { diaCorto } from '../lib/agro-html';
+import { num } from '../lib/format';
+
+const [vars, data] = await Promise.all([getBcraDatos(), getSiteData()]);
+const v = (id: number) => vars.find((x) => x.id === id);
+const diarias = vars.filter((x) => !x.mensual);
+const mensuales = vars.filter((x) => x.mensual);
+const grupos = (lista: VarBcra[]) => [...new Set(lista.map((x) => x.grupo))].map((g) => ({ g, items: lista.filter((x) => x.grupo === g) }));
+const ultimoDiario = diarias.reduce((a, x) => (x.fecha > a ? x.fecha : a), '');
+
+const reservas = v(1);
+const mayorista = v(5);
+const piso = v(1187);
+const techo = v(1188);
+const tamar = v(44);
+const badlar = v(7);
+const infl = v(27);
+const inflIa = v(28);
+const rem = v(29);
+
+const meta = Object.fromEntries(
+  vars.map((x) => [`bcra-${x.id}`, { n: x.nombre, f: x.fmt === 'ars' ? 'ars' : x.fmt === 'pct' ? 'pct' : 'num', d: x.fmt === 'mars' ? `${x.detalle} · billones de pesos` : x.detalle, y: '', k: 1, ...(x.mensual ? { m: 1 } : {}) }]),
+);
+const metaJson = JSON.stringify(meta).replace(/</g, '\\u003c');
+---
+<Base title="Datos del BCRA hoy: reservas, tasas, base monetaria, CER, UVA e inflación" description="Variables diarias y mensuales del Banco Central: reservas, dólar mayorista y banda cambiaria, TAMAR, BADLAR, plazo fijo, base monetaria, depósitos, préstamos, CER, UVA, ICL, tasas judiciales e inflación, con gráficos." crumbs={[{ label: 'Datos BCRA', href: '/bcra' }]}>
+  <section class="page-head">
+    <h1>Datos BCRA</h1>
+    <p class="lead">Variables diarias y mensuales que publica el Banco Central. Tocá cualquier fila para ver su gráfico.</p>
+    <div class="status-line">
+      {ultimoDiario && <span>Último dato diario: <b data-bcra-ultimo={ultimoDiario}>{diaCorto(ultimoDiario)}</b></span>}
+      <Updated iso={data.generatedAt} prefix="Datos de " live="bcra" />
+    </div>
+  </section>
+
+  <div class="grid g-4">
+    {reservas && (
+      <article class="card stat" data-bcra-id={reservas.id} data-fecha={reservas.fecha}>
+        <div class="label"><span>Reservas · <span data-c="fecha">{fechaBcra(reservas.fecha)}</span></span></div>
+        <div class="value" data-c="ultimo" set:html={valorBcra(reservas.ultimo, 'musd')} />
+        {reservas.anterior != null && <div class="note">Día anterior: <span set:html={valorBcra(reservas.anterior, 'musd')} /></div>}
+      </article>
+    )}
+    {mayorista && (
+      <article class="card stat" data-bcra-id={mayorista.id} data-fecha={mayorista.fecha}>
+        <div class="label"><span>Dólar mayorista · <span data-c="fecha">{fechaBcra(mayorista.fecha)}</span></span></div>
+        <div class="value" data-c="ultimo" set:html={valorBcra(mayorista.ultimo, 'ars')} />
+        {piso && techo && <div class="note">Banda cambiaria: <span set:html={valorBcra(piso.ultimo, 'ars')} /> a <span set:html={valorBcra(techo.ultimo, 'ars')} /></div>}
+      </article>
+    )}
+    {tamar && (
+      <article class="card stat" data-bcra-id={tamar.id} data-fecha={tamar.fecha}>
+        <div class="label"><span>TAMAR · <span data-c="fecha">{fechaBcra(tamar.fecha)}</span></span></div>
+        <div class="value" data-c="ultimo" set:html={valorBcra(tamar.ultimo, 'pct')} />
+        {badlar && <div class="note">BADLAR: {num(badlar.ultimo, 2)}% · TNA, bancos privados</div>}
+      </article>
+    )}
+    {infl && (
+      <article class="card stat">
+        <div class="label"><span>Inflación · {fechaBcra(infl.fecha, true)}</span></div>
+        <div class="value">{num(infl.ultimo, 1)}%</div>
+        <div class="note">{inflIa && <>Interanual {num(inflIa.ultimo, 1)}%</>}{rem && <> · esperada a 12 meses {num(rem.ultimo, 1)}%</>}</div>
+      </article>
+    )}
+  </div>
+
+  {diarias.length > 0 && (
+    <section class="section card">
+      <h2 class="card-title">Datos diarios</h2>
+      <div class="tbl-wrap">
+        <table class="tbl bcra-tbl" data-ind-tabla>
+          <caption class="visually-hidden">Variables diarias del Banco Central</caption>
+          <thead><tr><th scope="col" style="text-align:left">Variable</th><th scope="col">Último</th><th scope="col">Fecha</th><th scope="col">Día</th><th scope="col" class="opt">1 mes</th><th scope="col" class="opt">1 año</th></tr></thead>
+          {grupos(diarias).map(({ g, items }) => (
+            <tbody>
+              <tr class="bcra-grupo"><th scope="colgroup" colspan="6">{g}</th></tr>
+              {items.map((x) => (
+                <tr data-ind={`bcra-${x.id}`} data-bcra-id={x.id} data-fecha={x.fecha}>
+                  <th scope="row" style="text-align:left"><b>{x.nombre}</b><br /><span class="muted" style="font-size:.8rem;font-weight:400">{x.detalle}</span></th>
+                  <td class="num" data-c="ultimo" set:html={valorBcra(x.ultimo, x.fmt)} />
+                  <td class="num" data-c="fecha">{fechaBcra(x.fecha)}</td>
+                  <td class="num" data-c="dia" set:html={variacionBcra(x.ultimo, x.anterior, x)} />
+                  <td class="num opt" set:html={variacionBcra(x.ultimo, x.hace1m, x)} />
+                  <td class="num opt" set:html={variacionBcra(x.ultimo, x.hace1a, x)} />
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
+    </section>
+  )}
+
+  {mensuales.length > 0 && (
+    <section class="section card">
+      <h2 class="card-title">Datos mensuales</h2>
+      <div class="tbl-wrap">
+        <table class="tbl bcra-tbl" data-ind-tabla>
+          <caption class="visually-hidden">Variables mensuales del Banco Central</caption>
+          <thead><tr><th scope="col" style="text-align:left">Variable</th><th scope="col">Último</th><th scope="col">Mes</th><th scope="col">Mes anterior</th><th scope="col" class="opt">1 año</th></tr></thead>
+          {grupos(mensuales).map(({ g, items }) => (
+            <tbody>
+              <tr class="bcra-grupo"><th scope="colgroup" colspan="5">{g}</th></tr>
+              {items.map((x) => (
+                <tr data-ind={`bcra-${x.id}`} data-bcra-id={x.id} data-fecha={x.fecha}>
+                  <th scope="row" style="text-align:left"><b>{x.nombre}</b><br /><span class="muted" style="font-size:.8rem;font-weight:400">{x.detalle}</span></th>
+                  <td class="num" data-c="ultimo" set:html={valorBcra(x.ultimo, x.fmt)} />
+                  <td class="num" data-c="fecha">{fechaBcra(x.fecha, true)}</td>
+                  <td class="num" data-c="dia" set:html={variacionBcra(x.ultimo, x.anterior, x)} />
+                  <td class="num opt" set:html={variacionBcra(x.ultimo, x.hace1a, x)} />
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
+      <p class="tbl-foot" style="margin-top:8px">Tasas y porcentajes: variación en puntos porcentuales (pp).</p>
+    </section>
+  )}
+
+  <p class="tbl-foot">Fuente: Banco Central de la República Argentina, API de estadísticas monetarias. El BCRA publica cada dato con algunos días hábiles de demora. Se actualiza sola cada 15 minutos.</p>
+
+  <script id="ind-meta" type="application/json" set:html={metaJson} />
+</Base>
+
+<style>
+  .bcra-tbl :global(tr.bcra-grupo th) { background: var(--surface-2); text-align: left; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-2); }
+</style>
+
+<script>
+  import { detalleHistoria, initFilas, leerJson, type Meta } from '../scripts/indicadores-ui';
+  import '../scripts/bcra';
+
+  const meta = leerJson<Record<string, Meta>>('ind-meta', {});
+  initFilas((id) => detalleHistoria(id, meta[id]));
+</script>
