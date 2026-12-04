@@ -1,4 +1,4 @@
-// Rutas marítimas en zonas de conflicto: barcos que cruzan cada paso, según PortWatch (FMI),
+// Rutas marítimas en zonas de conflicto: buques que cruzan cada paso, según PortWatch (FMI),
 // que estima los cruces con datos satelitales (AIS) y publica con algunos días de demora.
 // PortWatch actualiza una vez por semana y su servicio a veces falla: cada paso se descarga como
 // mucho cada 12 horas, de a uno y con reintentos. Si falla, se usa la última copia buena, que el
@@ -30,11 +30,11 @@ export interface Paso {
   fecha: string;
   /** Cuándo se descargó de PortWatch */
   obtenido?: string;
-  /** Barcos en los últimos 7 días y en los mismos 7 días de un año antes */
+  /** Buques en los últimos 7 días y en los mismos 7 días de un año antes */
   u7: number;
   u7Tanker: number;
   a1: number | null;
-  /** Barcos por semana (lunes a domingo): total y petroleros */
+  /** Buques por semana (lunes a domingo): total y petroleros */
   semanal: Point[];
   semanalTanker: Point[];
 }

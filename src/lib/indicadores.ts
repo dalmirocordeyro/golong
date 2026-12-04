@@ -16,7 +16,7 @@ import type { Point } from './types';
 const DIR = process.env.MOCK_UPSTREAM ? '.cache/yahoo-mock/ind' : '.cache/yahoo/ind';
 const UA = { 'user-agent': 'Mozilla/5.0 (compatible; dolarahora-build/1.0)' };
 
-export type Grupo = 'macro' | 'indices' | 'materias' | 'guerra' | 'riesgo' | 'chips' | 'chips-precios';
+export type Grupo = 'macro' | 'indices' | 'materias' | 'guerra' | 'riesgo' | 'chips' | 'chips-precios' | 'agro';
 
 interface Def {
   id: string;
@@ -51,7 +51,7 @@ function definiciones(): Def[] {
     { id: 'vix', nombre: 'VIX', detalle: 'Volatilidad esperada del S&P 500', grupo: 'macro', yahoo: '^VIX', format: 'num' },
     { id: 'dxy', nombre: 'Índice dólar (DXY)', detalle: 'Dólar contra una canasta de monedas', grupo: 'macro', yahoo: 'DX-Y.NYB', format: 'num' },
     { id: 'dxy-fut', nombre: 'Índice dólar, futuro', detalle: `Contrato ${dx.nombre} (ICE)`, grupo: 'macro', yahoo: dx.yahoo, format: 'num' },
-    { id: 'tasa10', nombre: 'Tasa del bono a 10 años', detalle: 'Rendimiento del Tesoro de EE.UU.', grupo: 'macro', yahoo: '^TNX', format: 'pct' },
+    { id: 'tasa10', nombre: 'Tasa del bono del Tesoro de EE.UU. a 10 años - US10T', detalle: 'Rendimiento anual', grupo: 'macro', yahoo: '^TNX', format: 'pct' },
     // El futuro de rendimiento (10Y=F) casi no tiene historia en Yahoo: se usa el futuro del T-Note, que cotiza en precio.
     { id: 'tasa10-fut', nombre: 'Bono a 10 años, futuro', detalle: 'T-Note (CBOT) · precio: se mueve al revés que la tasa', grupo: 'macro', yahoo: 'ZN=F', format: 'num' },
     { id: 'spx', nombre: 'S&P 500', detalle: 'Índice', grupo: 'indices', yahoo: '^GSPC', format: 'num' },
@@ -70,6 +70,12 @@ function definiciones(): Def[] {
     { id: 'euad', nombre: 'Defensa Europa (EUAD)', detalle: 'ETF de empresas aeroespaciales y de defensa europeas', grupo: 'guerra', yahoo: 'EUAD', format: 'usd' },
     { id: 'ttf', nombre: 'Gas natural Europa (TTF)', detalle: 'Euros por MWh · futuro (Ámsterdam)', grupo: 'guerra', yahoo: 'TTF=F', format: 'num' },
     { id: 'trigo', nombre: 'Trigo', detalle: 'US$ por tonelada · futuro (Chicago)', grupo: 'guerra', yahoo: 'ZW=F', format: 'usd', factor: 0.367437 },
+    // Página Kilo Vivo y Agro. Maíz: 1 tonelada = 39,3679 bushels. Harina: US$ por tonelada corta (907 kg).
+    // Aceite: centavos por libra. Novillo en pie de EE.UU.: centavos por libra de peso vivo → US$ por kilo.
+    { id: 'maiz', nombre: 'Maíz', detalle: 'US$ por tonelada · futuro (Chicago)', grupo: 'agro', yahoo: 'ZC=F', format: 'usd', factor: 0.393679 },
+    { id: 'harina-soja', nombre: 'Harina de soja', detalle: 'US$ por tonelada · futuro (Chicago)', grupo: 'agro', yahoo: 'ZM=F', format: 'usd', factor: 1.102311 },
+    { id: 'aceite-soja', nombre: 'Aceite de soja', detalle: 'US$ por tonelada · futuro (Chicago)', grupo: 'agro', yahoo: 'ZL=F', format: 'usd', factor: 22.0462 },
+    { id: 'novillo-eeuu', nombre: 'Novillo en pie (EE.UU.)', detalle: 'US$ por kilo vivo · futuro (Chicago)', grupo: 'agro', yahoo: 'LE=F', format: 'usd', factor: 0.0220462 },
     { id: 'mu', nombre: 'Micron', detalle: 'Memoria DRAM y flash · acción (Nasdaq)', grupo: 'chips', yahoo: 'MU', format: 'usd' },
     { id: 'hynix', nombre: 'SK Hynix', detalle: 'Memoria DRAM y HBM · acción en wones (Seúl)', grupo: 'chips', yahoo: '000660.KS', format: 'num' },
     { id: 'samsung', nombre: 'Samsung Electronics', detalle: 'Memoria y chips · acción en wones (Seúl)', grupo: 'chips', yahoo: '005930.KS', format: 'num' },
