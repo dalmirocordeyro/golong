@@ -10,11 +10,17 @@
 // 30 segundos de caché: todos los visitantes comparten la misma consulta.
 //
 // /api/historia?t=AL30D&c=bonds|stocks → cierres diarios de los últimos 5 años en data912: { t, p: [[fecha, cierre], ...] }. Una hora de caché.
+//
+// /api/agro → última rueda del Mercado Agroganadero (kilo vivo por categoría, INMAG, IGMAG) y pizarra de granos
+// de Rosario: { t, hacienda, pizarra }. Cinco minutos de caché. Los lectores están en src/lib/agro-fuentes.ts.
+
+import { BCR_PIZARRA, hacienda, leerPizarra } from '../src/lib/agro-fuentes.ts';
 
 const PERMITIDOS = new Set([
   '^VIX', 'DX-Y.NYB', '^TNX', 'ZN=F', '^GSPC', 'ES=F', 'QQQ', 'NQ=F', '^DJI', 'YM=F',
   'GC=F', 'BZ=F', 'CL=F', 'ZS=F', 'HG=F', 'ITA', 'EUAD', 'TTF=F', 'ZW=F',
   'MU', '000660.KS', '005930.KS', 'SNDK', 'NVDA', 'TSM', '^SOX',
+  'ZC=F', 'ZM=F', 'ZL=F', 'LE=F',
 ]);
 const FUTURO_DXY = /^DX[HMUZ]\d{2}\.NYB$/;
 const CACHE_SEG = 60;
@@ -25,6 +31,7 @@ export default {
     if (url.pathname === '/api/cotizaciones') return cotizaciones(url, ctx);
     if (url.pathname === '/api/mercado') return mercado(url, ctx);
     if (url.pathname === '/api/historia') return historia(url, ctx);
+    if (url.pathname === '/api/agro') return agro(ctx);
     return env.ASSETS.fetch(request);
   },
 };
@@ -137,4 +144,42 @@ async function historia(url, ctx) {
   } catch {
     return respuesta({ error: 'data912 no responde' }, 502, 60);
   }
+}
+
+const AGRO_SEG = 300;
+const NAVEGADOR = {
+  'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+  'accept-language': 'es-AR,es;q=0.9',
+};
+
+async function agro(ctx) {
+  const cache = caches.default;
+  const clave = new Request('https://cache.dolarahora.com.ar/agro');
+  const guardada = await cache.match(clave);
+  if (guardada) return guardada;
+  const pedir = async (u, cuerpo) => {
+    const r = await fetch(u, { method: 'POST', body: cuerpo, headers: { ...NAVEGADOR, 'content-type': 'application/x-www-form-urlencoded' } });
+    if (!r.ok) throw new Error(`MAG ${r.status}`);
+    return new Uint8Array(await r.arrayBuffer());
+  };
+  const [h, p] = await Promise.allSettled([
+    hacienda(pedir),
+    fetch(BCR_PIZARRA, { headers: NAVEGADOR }).then(async (r) => {
+      if (!r.ok) throw new Error(`BCR ${r.status}`);
+      return leerPizarra(await r.text());
+    }),
+  ]);
+  const cuerpo = {
+    t: Date.now(),
+    hacienda: h.status === 'fulfilled' ? h.value : null,
+    pizarra: p.status === 'fulfilled' ? p.value : null,
+    errores: [h, p].filter((x) => x.status === 'rejected').map((x) => String(x.reason?.message ?? x.reason)),
+  };
+  const ok = cuerpo.hacienda || cuerpo.pizarra;
+  const res = new Response(JSON.stringify(cuerpo), {
+    status: ok ? 200 : 502,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${ok ? AGRO_SEG : 60}` },
+  });
+  if (ok) ctx.waitUntil(cache.put(clave, res.clone()));
+  return res;
 }
