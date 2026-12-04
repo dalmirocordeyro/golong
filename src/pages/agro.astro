@@ -1,0 +1,144 @@
+---
+import Base from '../layouts/Base.astro';
+import LineChart from '../components/LineChart.astro';
+import Updated from '../components/Updated.astro';
+import { getAgro } from '../lib/agro';
+import { getSiteData } from '../lib/data';
+import { categoriasHtml, diaCorto, pizarraHtml, resumenHtml } from '../lib/agro-html';
+import { valorHtml, variacionHtml } from '../lib/indicadores-fmt';
+import { valueAt } from '../lib/series';
+import type { Point } from '../lib/types';
+
+const [{ hacienda: h, inmag, igmag, pizarra, chicago }, data] = await Promise.all([getAgro(), getSiteData()]);
+const mayorista = data.dollars.mayorista?.venta ?? null;
+
+// Novillo en dólares: INMAG de cada día al dólar mayorista de ese día, contra el novillo en pie de Chicago.
+const may = data.dollars.mayorista?.history ?? [];
+const inmagUsd: Point[] = may.length
+  ? inmag.flatMap(([f, v]) => {
+      const d = valueAt(may, f);
+      return d ? [[f, Math.round((v / d) * 1000) / 1000] as Point] : [];
+    })
+  : [];
+const novilloEeuu = chicago.find((i) => i.id === 'novillo-eeuu');
+
+const meta = Object.fromEntries(chicago.map((i) => [i.id, { n: i.nombre, f: i.format, d: i.detalle, y: i.yahoo, k: i.factor ?? 1 }]));
+const metaJson = JSON.stringify(meta).replace(/</g, '\\u003c');
+---
+<Base title="Precio del kilo vivo hoy: hacienda en Cañuelas, INMAG y granos" description="Precio del kilo vivo por categoría en el Mercado Agroganadero de Cañuelas, índices INMAG e IGMAG, novillo en dólares, pizarra de granos de Rosario y soja, maíz, trigo y novillo en Chicago." crumbs={[{ label: 'Kilo Vivo y Agro', href: '/agro' }]}>
+  <section class="page-head">
+    <h1>🐄 Kilo Vivo y Agro</h1>
+    <p class="lead">Hacienda en el Mercado Agroganadero de Cañuelas, granos en Rosario y en Chicago.</p>
+    <div class="status-line">
+      <span hidden={!h}>Mercado Agroganadero · rueda del <b data-agro="fecha">{h ? diaCorto(h.fecha) : ''}</b></span>
+      <Updated iso={data.generatedAt} prefix="Datos de " live="agro" />
+    </div>
+  </section>
+
+  {!h && <section class="card" data-agro-sin><p class="muted">El Mercado Agroganadero no respondió. Se vuelve a consultar en unos minutos.</p></section>}
+  <div data-agro-hacienda data-fecha={h?.fecha ?? ''} data-mayorista={mayorista ?? ''} hidden={!h}>
+    <div class="grid g-4" data-agro="resumen" set:html={h ? resumenHtml(h, mayorista) : ''} />
+
+    <section class="section card">
+      <h2 class="card-title">Kilo vivo por categoría</h2>
+      <p class="muted" style="margin:2px 0 10px;font-size:.86rem">Rueda del <span data-agro="fecha">{h ? diaCorto(h.fecha) : ''}</span>. Pesos por kilo vivo.</p>
+      <div class="tbl-wrap">
+        <table class="tbl agro-tbl">
+          <caption class="visually-hidden">Precio del kilo vivo por categoría en el Mercado Agroganadero</caption>
+          <thead><tr><th scope="col" style="text-align:left">Categoría</th><th scope="col">Promedio</th><th scope="col">Mínimo</th><th scope="col">Máximo</th><th scope="col">Cabezas</th><th scope="col" class="opt">Peso prom.</th></tr></thead>
+          <tbody data-agro="categorias" set:html={h ? categoriasHtml(h) : ''} />
+        </table>
+      </div>
+    </section>
+  </div>
+
+  {inmag.length > 20 && (
+    <section class="section">
+      <LineChart
+        title="Índices del Mercado Agroganadero"
+        subtitle="Pesos por kilo vivo. INMAG: novillo. IGMAG: todas las categorías."
+        label="Gráfico de los índices INMAG e IGMAG"
+        series={[
+          { key: 'inmag', label: 'INMAG', slot: 1, points: inmag },
+          ...(igmag.length ? [{ key: 'igmag', label: 'IGMAG', slot: 2, points: igmag }] : []),
+        ]}
+        format="ars"
+        range="1a"
+        ranges={['1m', '6m', '1a', '5a']}
+      />
+    </section>
+  )}
+
+  {inmagUsd.length > 20 && (
+    <section class="section">
+      <LineChart
+        title="Novillo en dólares"
+        subtitle="Dólares por kilo vivo. Argentina: INMAG al dólar mayorista de cada día. EE.UU.: futuro del novillo en pie en Chicago."
+        label="Gráfico del novillo en dólares en la Argentina y en Estados Unidos"
+        series={[
+          { key: 'ar', label: 'Argentina (INMAG)', slot: 1, points: inmagUsd },
+          ...(novilloEeuu ? [{ key: 'eeuu', label: 'EE.UU. (Chicago)', slot: 2, points: novilloEeuu.points }] : []),
+        ]}
+        format="usd"
+        range="1a"
+        ranges={['6m', '1a', '5a']}
+        area={false}
+      />
+    </section>
+  )}
+
+  <section class="section card" data-agro-pizarra hidden={!pizarra?.length}>
+    <h2 class="card-title">Granos: pizarra de Rosario</h2>
+    <p class="muted" style="margin:2px 0 10px;font-size:.86rem">Cámara Arbitral de Cereales de Rosario. Pesos por tonelada; en dólares, al mayorista.</p>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <caption class="visually-hidden">Precios de pizarra de granos en Rosario</caption>
+        <thead><tr><th scope="col" style="text-align:left">Grano</th><th scope="col">$/tn</th><th scope="col">Var.</th><th scope="col">US$/tn</th><th scope="col">Fecha</th></tr></thead>
+        <tbody data-agro="pizarra" set:html={pizarra?.length ? pizarraHtml(pizarra, mayorista) : ''} />
+      </table>
+    </div>
+    <p class="tbl-foot" style="margin-top:8px">S/C: sin cotización ese día.</p>
+  </section>
+
+  {chicago.length > 0 && (
+    <section class="section card">
+      <h2 class="card-title">Chicago</h2>
+      <p class="muted" style="margin:2px 0 10px;font-size:.86rem">Futuros más cercanos, en dólares. Tocá una fila para ver su gráfico. <span data-ind-vivo hidden></span></p>
+      <div class="tbl-wrap">
+        <table class="tbl" data-ind-tabla>
+          <caption class="visually-hidden">Granos y novillo en Chicago</caption>
+          <thead><tr><th scope="col" style="text-align:left">Producto</th><th scope="col">Último</th><th scope="col">Día</th><th scope="col" class="opt">1 mes</th><th scope="col" class="opt">1 año</th></tr></thead>
+          <tbody>
+            {chicago.map((i) => (
+              <tr data-ind={i.id}>
+                <th scope="row" style="text-align:left"><b>{i.nombre}</b><br /><span class="muted" style="font-size:.8rem;font-weight:400">{i.detalle}</span></th>
+                <td class="num" data-v="ultimo" data-n={i.ultimo} set:html={valorHtml(i.ultimo, i.format)} />
+                <td class="num" data-v="dia" set:html={variacionHtml(i.var1d, i.format)} />
+                <td class="num opt" set:html={variacionHtml(i.var1m, i.format)} />
+                <td class="num opt" set:html={variacionHtml(i.var1a, i.format)} />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+
+  <p class="tbl-foot">Fuentes: Mercado Agroganadero de Cañuelas (hacienda), Cámara Arbitral de Cereales de la Bolsa de Comercio de Rosario (pizarra) y Yahoo Finance (Chicago, con demora). Hacienda y pizarra se actualizan solas cada 5 minutos; Chicago, cada minuto.</p>
+
+  <script id="ind-meta" type="application/json" set:html={metaJson} />
+</Base>
+
+<style>
+  .agro-tbl :global(tr.agro-grupo th), .agro-tbl :global(tr.agro-grupo td) { background: var(--surface-2); font-weight: 650; }
+  .agro-tbl :global(tr.agro-cat th) { padding-left: 22px; font-weight: 450; color: var(--text-2); }
+</style>
+
+<script>
+  import { detalleHistoria, initFilas, initVivo, leerJson, type Meta } from '../scripts/indicadores-ui';
+  import '../scripts/agro';
+
+  const meta = leerJson<Record<string, Meta>>('ind-meta', {});
+  initFilas((id) => detalleHistoria(id, meta[id]));
+  initVivo(meta);
+</script>

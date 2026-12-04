@@ -22,7 +22,7 @@ const metaJson = JSON.stringify(meta).replace(/</g, '\\u003c');
 const vixJson = JSON.stringify(vix).replace(/</g, '\\u003c');
 const fechaYahoo = visibles.reduce((a, i) => (i.fecha > a ? i.fecha : a), '');
 ---
-<Base title="Indicadores globales: VIX, dólar global, tasas, índices y materias primas" description="VIX y sus futuros, índice dólar, tasa del bono a 10 años de EE.UU., S&P 500, Nasdaq, Dow Jones, oro, petróleo, soja y cobre, con gráficos y precios que se actualizan solos." crumbs={[{ label: 'Indicadores globales', href: '/indicadores' }]}>
+<Base title="Indicadores globales: VIX, dólar global, tasas, índices y materias primas" description="VIX y sus futuros, índice dólar, tasa del bono del Tesoro de EE.UU. a 10 años (US10T), S&P 500, Nasdaq, Dow Jones, oro, petróleo, soja y cobre, con gráficos y precios que se actualizan solos." crumbs={[{ label: 'Indicadores globales', href: '/indicadores' }]}>
   <section class="page-head">
     <h1>Indicadores globales</h1>
     <p class="lead">Volatilidad, dólar global, tasas, índices de EE.UU. y materias primas. Tocá cualquier fila para ver su gráfico.{fechaYahoo && <> Último cierre: {dmy(fechaYahoo)}.</>}</p>

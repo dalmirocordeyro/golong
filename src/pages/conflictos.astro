@@ -29,10 +29,10 @@ const meta = Object.fromEntries(comparar.map((i) => [i.id, { n: i.nombre, f: i.f
 const metaJson = JSON.stringify(meta).replace(/</g, '\\u003c');
 const pasosJson = JSON.stringify(Object.fromEntries(pasos.map((p) => [p.slug, { n: p.nombre, t: p.semanal, k: p.semanalTanker }]))).replace(/</g, '\\u003c');
 ---
-<Base title="Conflictos y zonas calientes: riesgo geopolítico, rutas marítimas y mercado de guerra" description="Índice de riesgo geopolítico, barcos que cruzan Ormuz, Bab el-Mandeb, Suez, el Bósforo, Kerch y Taiwán, y precios de defensa, oro, petróleo, gas y trigo, con gráficos." crumbs={[{ label: 'Conflictos y zonas calientes', href: '/conflictos' }]}>
+<Base title="Conflictos y zonas calientes: riesgo geopolítico, rutas marítimas y mercado de guerra" description="Índice de riesgo geopolítico, buques que cruzan Ormuz, Bab el-Mandeb, Suez, el Bósforo, Kerch y Taiwán, y precios de defensa, oro, petróleo, gas y trigo, con gráficos." crumbs={[{ label: 'Conflictos y zonas calientes', href: '/conflictos' }]}>
   <section class="page-head">
     <h1>Conflictos y zonas calientes</h1>
-    <p class="lead">Riesgo geopolítico, tránsito de barcos por los pasos marítimos en zonas de conflicto y precios que se mueven con las guerras. Tocá cualquier fila para ver su gráfico.</p>
+    <p class="lead">Riesgo geopolítico, tránsito de buques por los pasos marítimos en zonas de conflicto y precios que se mueven con las guerras. Tocá cualquier fila para ver su gráfico.</p>
     <div class="status-line"><span data-ind-vivo hidden></span></div>
   </section>
 
@@ -66,11 +66,11 @@ const pasosJson = JSON.stringify(Object.fromEntries(pasos.map((p) => [p.slug, { 
 
   <section class="section card">
     <h2 class="card-title">Rutas marítimas en zonas de conflicto</h2>
-    <p class="muted" style="font-size:.86rem;margin:-4px 0 10px">Barcos que cruzaron cada paso, según el seguimiento satelital de PortWatch (FMI).{fechaPasos && <> Datos al {dmy(fechaPasos)}; se publican con algunos días de demora.</>}</p>
+    <p class="muted" style="font-size:.86rem;margin:-4px 0 10px">Buques que cruzaron cada paso, según el seguimiento satelital de PortWatch (FMI).{fechaPasos && <> Datos al {dmy(fechaPasos)}; se publican con algunos días de demora.</>}</p>
     {pasos.length ? (
       <div class="tbl-wrap">
         <table class="tbl" data-ind-tabla>
-          <caption class="visually-hidden">Barcos por paso marítimo</caption>
+          <caption class="visually-hidden">Buques por paso marítimo</caption>
           <thead><tr><th scope="col" style="text-align:left">Paso</th><th scope="col">Últimos 7 días</th><th scope="col" class="opt">Petroleros</th><th scope="col">Hace un año</th><th scope="col">Variación</th></tr></thead>
           <tbody>
             {pasos.map((p) => (
@@ -153,14 +153,14 @@ const pasosJson = JSON.stringify(Object.fromEntries(pasos.map((p) => [p.slug, { 
     if (!p) return null;
     return {
       titulo: esc(p.n),
-      subtitulo: 'Barcos por semana (lunes a domingo).',
+      subtitulo: 'Buques por semana (lunes a domingo).',
       rangos: ['3m', '6m', '1a', 'max'],
       rango: '1a',
       stats: false,
       cfg: async () => ({
         type: 'line',
         series: [
-          { key: 'total', label: 'Todos los barcos', slot: 1, points: p.t },
+          { key: 'total', label: 'Todos los buques', slot: 1, points: p.t },
           { key: 'tanker', label: 'Petroleros', slot: 2, points: p.k },
         ],
         format: 'int',
