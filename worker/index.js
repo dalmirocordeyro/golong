@@ -13,6 +13,9 @@
 //
 // /api/agro → última rueda del Mercado Agroganadero (kilo vivo por categoría, INMAG, IGMAG) y pizarra de granos
 // de Rosario: { t, hacienda, pizarra }. Cinco minutos de caché. Los lectores están en src/lib/agro-fuentes.ts.
+//
+// /api/bcra?ids=1,5,44 → dos últimos valores de cada variable de la API de estadísticas monetarias del BCRA:
+// { t, v: { id: [[fecha, valor], [fecha, valor]] } }. Quince minutos de caché.
 
 import { BCR_PIZARRA, hacienda, leerPizarra } from '../src/lib/agro-fuentes.ts';
 
@@ -32,6 +35,7 @@ export default {
     if (url.pathname === '/api/mercado') return mercado(url, ctx);
     if (url.pathname === '/api/historia') return historia(url, ctx);
     if (url.pathname === '/api/agro') return agro(ctx);
+    if (url.pathname === '/api/bcra') return bcra(url, ctx);
     return env.ASSETS.fetch(request);
   },
 };
@@ -179,6 +183,37 @@ async function agro(ctx) {
   const res = new Response(JSON.stringify(cuerpo), {
     status: ok ? 200 : 502,
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${ok ? AGRO_SEG : 60}` },
+  });
+  if (ok) ctx.waitUntil(cache.put(clave, res.clone()));
+  return res;
+}
+
+const BCRA_SEG = 900;
+
+async function bcra(url, ctx) {
+  const ids = [...new Set((url.searchParams.get('ids') || '').split(','))].filter((x) => /^\d{1,4}$/.test(x)).sort((a, b) => a - b).slice(0, 45);
+  const cache = caches.default;
+  const clave = new Request(`https://cache.dolarahora.com.ar/bcra/${ids.join(',')}`);
+  const guardada = await cache.match(clave);
+  if (guardada) return guardada;
+  const v = {};
+  await Promise.all(
+    ids.map(async (id) => {
+      try {
+        const r = await fetch(`https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/${id}?limit=2`, { headers: { accept: 'application/json' } });
+        if (!r.ok) return;
+        const j = await r.json();
+        const d = (j.results?.[0]?.detalle ?? []).filter((x) => typeof x.valor === 'number' && /^\d{4}-\d{2}-\d{2}/.test(x.fecha));
+        if (d.length) v[id] = d.slice(0, 2).map((x) => [x.fecha.slice(0, 10), x.valor]);
+      } catch {
+        // sin dato para esta variable
+      }
+    }),
+  );
+  const ok = Object.keys(v).length > 0;
+  const res = new Response(JSON.stringify({ t: Date.now(), v }), {
+    status: ok ? 200 : 502,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${ok ? BCRA_SEG : 60}` },
   });
   if (ok) ctx.waitUntil(cache.put(clave, res.clone()));
   return res;
