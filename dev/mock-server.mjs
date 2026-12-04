@@ -141,6 +141,81 @@ function yahooChart(sym) {
   };
 }
 
+// Mercado Agroganadero: tablas HTML en Windows-1252, como el sitio real. Martes, miércoles y viernes
+// son ruedas grandes; lunes y jueves entra poca hacienda y no se publica el INMAG ("- *").
+const arN = (v, d) => v.toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const DIAS_AB = ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa'];
+const isoMag = (dmy) => `${dmy.slice(6, 10)}-${dmy.slice(3, 5)}-${dmy.slice(0, 2)}`;
+function diaMag(f) {
+  const r = rng('mag' + f);
+  const dow = new Date(f + 'T12:00:00Z').getUTCDay();
+  if (dow === 0 || dow === 6) return null;
+  const grande = [2, 3, 5].includes(dow);
+  const dias = (Date.parse('2026-12-01') - Date.parse(f)) / 864e5;
+  const base = 3900 * Math.exp(-dias * 0.00157) * (1 + (r() - 0.5) * 0.06);
+  return { f, dow, cabezas: grande ? Math.round(4000 + r() * 7000) : Math.round(20 + r() * 40), inmag: grande ? base : null, igmag: grande ? base * 0.9 : null };
+}
+function magHtml(filasHtml) {
+  const html = `<html><head><meta charset="windows-1252"><title>Mercado Agroganadero</title></head><body><table><tr><td>Fecha Inicial</td><td><input name="txtFechaIni"></td></tr></table><table width="100%">${filasHtml}</table></body></html>`;
+  return { __raw: Buffer.from(html, 'latin1'), type: 'text/html' };
+}
+function magIndice(body, nombre) {
+  const p = new URLSearchParams(body);
+  const desde = isoMag(p.get('txtFechaIni') || '01/01/2026');
+  const hasta = isoMag(p.get('txtFechaFin') || '01/01/2026');
+  let filas = `<tr><td>Fecha</td><td>Cab. ingresadas</td><td>Importe</td><td>${nombre}</td><td>Variación</td></tr>`;
+  for (let f = desde; f <= hasta; f = addDays(f, 1)) {
+    const d = diaMag(f);
+    if (!d) continue;
+    const v = nombre === 'I.N.M.A.G.' ? d.inmag : d.igmag;
+    filas += `<tr><td>${DIAS_AB[d.dow]} ${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(0, 4)}</td><td>${arN(d.cabezas, 0)}</td><td>${arN(d.cabezas * 1500000, 2)}</td><td>${v ? arN(v, 3) : '- *'}</td><td></td></tr><tr><td></td><td></td></tr>`;
+  }
+  return magHtml(filas + '<tr><td>Totales</td><td>1</td><td>1</td><td>1</td><td></td></tr>');
+}
+const MAG_CATS = [
+  ['NOVILLOS', [['Esp.Joven + 430', 1.04, 1095, 487], ['Regular h 430', 0.88, 144, 463], ['Regular + 430', 0.93, 373, 496]]],
+  ['NOVILLITOS', [['Esp. h 390', 1.15, 1208, 358], ['Esp. + 390', 1.09, 818, 410], ['Regular', 0.94, 297, 379]]],
+  ['VAQUILLONAS', [['Esp. h 390', 1.07, 1893, 339], ['Esp. + 390', 0.91, 478, 426], ['Regular', 0.88, 571, 383]]],
+  ['VACAS', [['Esp.Joven h 430', 0.68, 136, 400], ['Esp.Joven + 430', 0.74, 1099, 524], ['Regular', 0.68, 1347, 493], ['Conserva Buena', 0.61, 283, 450], ['Conserva Inferior', 0.56, 177, 414]]],
+  ['TOROS', [['Esp.', 0.83, 265, 642], ['Regular', 0.72, 66, 602]]],
+  ['MEJ', [['Esp. h 430', 0.99, 186, 405], ['Regular', 0.88, 56, 395]]],
+];
+function magCategorias(body) {
+  const d = diaMag(isoMag(new URLSearchParams(body).get('txtFechaIni') || '01/01/2026'));
+  let filas = '<tr><td>Categoría</td><td>Precios</td><td></td><td></td><td></td><td>Totales</td><td></td><td></td><td>Prom.</td></tr><tr><td></td><td>Mínimo</td><td>Máximo</td><td>Promedio</td><td>Mediana</td><td>Cabezas</td><td>Importe</td><td>Kgs</td><td>Kgs</td></tr>';
+  if (d?.inmag) {
+    let tc = 0, tk = 0, ti = 0;
+    for (const [g, cats] of MAG_CATS) {
+      let gc = 0, gk = 0, gi = 0;
+      for (const [n, k, cab, kg] of cats) {
+        const prom = d.inmag * k;
+        filas += `<tr><td>${g} ${n}</td><td>${arN(Math.round(prom * 0.8 / 100) * 100, 3).replace(/\./g, '')}</td><td>${arN(Math.round(prom * 1.15 / 100) * 100, 3).replace(/\./g, '')}</td><td>${arN(prom, 3).replace(/\./g, '')}</td><td>${arN(Math.round(prom / 50) * 50, 3).replace(/\./g, '')}</td><td>${arN(cab, 0)}</td><td>$${arN(prom * cab * kg, 2)}</td><td>${arN(cab * kg, 0)}</td><td>${kg}</td></tr>`;
+        gc += cab; gk += cab * kg; gi += prom * cab * kg;
+      }
+      filas += `<tr><td></td><td></td><td></td><td>-------</td><td></td><td>--------</td><td>--------------------</td><td>-------------</td><td>------</td></tr>`;
+      filas += `<tr><td></td><td></td><td></td><td>${arN(gi / gk, 3)}</td><td></td><td>${arN(gc, 0)}</td><td>$${arN(gi, 2)}</td><td>${arN(gk, 0)}</td><td>${Math.round(gk / gc)}</td></tr>`;
+      tc += gc; tk += gk; ti += gi;
+    }
+    filas += `<tr><td>Totales</td><td></td><td></td><td>${arN(ti / tk, 3)}</td><td></td><td>${arN(tc, 0)}</td><td>$${arN(ti, 2)}</td><td>${arN(tk, 0)}</td><td>${Math.round(tk / tc)}</td></tr>`;
+  }
+  return magHtml(filas);
+}
+// Bolsa de Comercio de Rosario: pizarra de los últimos 5 días hábiles.
+function bcrPizarra() {
+  const fechas = [];
+  for (let f = addDays(new Date().toISOString().slice(0, 10), -1); fechas.length < 5; f = addDays(f, -1)) if (![0, 6].includes(new Date(f + 'T12:00:00Z').getUTCDay())) fechas.push(f);
+  const dmy = (f) => `${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(0, 4)}`;
+  const base = { Soja: 575000, Sorgo: 297110, Girasol: 0, Trigo: 313170, 'Maíz': 282660 };
+  const en = { Soja: 'Soybean', Sorgo: 'Grain sorghum', Girasol: 'Sunseed', Trigo: 'Wheat', 'Maíz': 'Yellow corn' };
+  let filas = `<tr><th>Fecha Negociación</th><th>Trading date</th>${fechas.map((f) => `<th>${dmy(f)}</th>`).join('')}</tr>`;
+  for (const [p, v] of Object.entries(base)) {
+    const r = rng('bcr' + p);
+    filas += `<tr><td>${p}</td><td>${en[p]}</td>${fechas.map((f, i) => `<td>${!v || (p === 'Sorgo' && i > 0) ? 'S/C' : '$ ' + arN(v * (1 - i * 0.004 + (r() - 0.5) * 0.01), 2)}</td>`).join('')}</tr>`;
+  }
+  const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Cotizaciones Locales</title></head><body><main><h2>Precios Cámara Arbitral de Cereales de Rosario*</h2><table class="table"><tbody>${filas}</tbody></table></main></body></html>`;
+  return { __raw: html, type: 'text/html; charset=utf-8' };
+}
+
 // BYMA: cauciones en pesos, dólares y cable (tasas como fracción, como la API real).
 function bymaCauciones() {
   const r = rng('byma');
@@ -323,16 +398,22 @@ const routes = [
   [/^\/data912\.com\/historical\/(stocks|bonds|cedears)\/([A-Z0-9.]+)$/, (m) => tickerHistory(m[1], m[2])],
   [/^\/api\.bcra\.gob\.ar\/estadisticas\/v4\.0\/monetarias\/78$/, () => bcraCompras()],
   [/^\/api\.coingecko\.com\/api\/v3\/coins\/markets$/, () => fx.cg],
+  [/^\/www\.mercadoagroganadero\.com\.ar\/dll\/hacienda2\.dll\/haciinfo000011$/, (m, url, body) => magIndice(body, 'I.N.M.A.G.')],
+  [/^\/www\.mercadoagroganadero\.com\.ar\/dll\/hacienda2\.dll\/haciinfo000014$/, (m, url, body) => magIndice(body, 'I.G.M.A.G.')],
+  [/^\/www\.mercadoagroganadero\.com\.ar\/dll\/hacienda1\.dll\/haciinfo000502$/, (m, url, body) => magCategorias(body)],
+  [/^\/www\.bcr\.com\.ar\/es\/mercados\/mercado-de-granos\/cotizaciones\/cotizaciones-locales-0$/, () => bcrPizarra()],
 ];
 
-http.createServer((req, res) => {
+http.createServer(async (req, res) => {
+  let body = '';
+  for await (const parte of req) body += parte;
   const url = new URL(req.url, 'http://x');
   const host = url.pathname.split('/')[1];
   if (FAIL.has(host)) { res.writeHead(503); return res.end('mock failure'); }
   for (const [re, fn] of routes) {
     const m = url.pathname.match(re);
     if (m) {
-      const out = fn(m, url);
+      const out = fn(m, url, body);
       if (out && out.__raw != null) {
         res.writeHead(200, { 'content-type': out.type, 'access-control-allow-origin': '*' });
         return res.end(out.__raw);
