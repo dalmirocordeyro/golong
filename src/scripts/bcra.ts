@@ -30,7 +30,8 @@ async function actualizar() {
     const v = celda('dia');
     if (v) v.innerHTML = variacionBcra(ultimo[1], anterior?.[1], def);
     const estado = document.querySelector<HTMLElement>('[data-bcra-ultimo]');
-    if (estado && !def.mensual && ultimo[0] > (estado.dataset.bcraUltimo ?? '')) {
+    const hoy = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+    if (estado && !def.mensual && ultimo[0] <= hoy && ultimo[0] > (estado.dataset.bcraUltimo ?? '')) {
       estado.dataset.bcraUltimo = ultimo[0];
       estado.textContent = diaCorto(ultimo[0]);
     }
