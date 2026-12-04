@@ -1,5 +1,7 @@
-// Worker de Cloudflare. Los archivos del sitio se sirven directo (sin pasar por acá);
-// el Worker solo atiende /api/*, configurado en wrangler.jsonc (run_worker_first).
+// Worker de Cloudflare. Los archivos del sitio se sirven directo (sin pasar por acá); el Worker atiende
+// /api/* y las páginas (configurado en wrangler.jsonc, run_worker_first). De cada página que se sirve
+// registra la visita: IP, país, ciudad, red, página, de dónde vino y navegador. Queda en los registros del
+// Worker (panel de Cloudflare) y, si está la base D1 "dolarahora-visitas" (binding VISITAS), en la tabla visitas.
 //
 // /api/cotizaciones?s=^VIX,GC=F,...  → último precio y cierre anterior de cada símbolo (Yahoo Finance).
 // Yahoo no deja que el navegador lo consulte directo; este Worker hace de intermediario,
@@ -36,7 +38,11 @@ export default {
     if (url.pathname === '/api/historia') return historia(url, ctx);
     if (url.pathname === '/api/agro') return agro(ctx);
     if (url.pathname === '/api/bcra') return bcra(url, ctx);
-    return env.ASSETS.fetch(request);
+    const res = await env.ASSETS.fetch(request);
+    if (request.method === 'GET' && !url.pathname.startsWith('/api/') && (res.headers.get('content-type') || '').includes('text/html')) {
+      ctx.waitUntil(registrarVisita(request, url, res.status, env));
+    }
+    return res;
   },
 };
 
@@ -217,4 +223,44 @@ async function bcra(url, ctx) {
   });
   if (ok) ctx.waitUntil(cache.put(clave, res.clone()));
   return res;
+}
+
+// ---- Registro de visitas ----
+
+const ESQUEMA_VISITAS = [
+  'CREATE TABLE IF NOT EXISTS visitas (id INTEGER PRIMARY KEY AUTOINCREMENT, fecha TEXT NOT NULL, ip TEXT, pais TEXT, region TEXT, ciudad TEXT, red TEXT, pagina TEXT, viene_de TEXT, navegador TEXT, estado INTEGER)',
+  'CREATE INDEX IF NOT EXISTS visitas_fecha ON visitas (fecha)',
+  'CREATE INDEX IF NOT EXISTS visitas_ip ON visitas (ip)',
+];
+let tablaVisitas = false;
+
+async function registrarVisita(request, url, estado, env) {
+  const cf = request.cf || {};
+  const v = {
+    fecha: new Date().toISOString(),
+    ip: request.headers.get('cf-connecting-ip') || '',
+    pais: cf.country || '',
+    region: cf.region || '',
+    ciudad: cf.city || '',
+    red: cf.asOrganization || (cf.asn ? `AS${cf.asn}` : ''),
+    pagina: url.pathname + url.search,
+    viene_de: (request.headers.get('referer') || '').slice(0, 500),
+    navegador: (request.headers.get('user-agent') || '').slice(0, 500),
+    estado,
+  };
+  console.log(JSON.stringify({ visita: v }));
+  if (!env.VISITAS) return;
+  try {
+    if (!tablaVisitas) {
+      await env.VISITAS.batch(ESQUEMA_VISITAS.map((q) => env.VISITAS.prepare(q)));
+      tablaVisitas = true;
+    }
+    await env.VISITAS.prepare(
+      'INSERT INTO visitas (fecha, ip, pais, region, ciudad, red, pagina, viene_de, navegador, estado) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)',
+    )
+      .bind(v.fecha, v.ip, v.pais, v.region, v.ciudad, v.red, v.pagina, v.viene_de, v.navegador, v.estado)
+      .run();
+  } catch (e) {
+    console.error(`visitas: no se pudo guardar en D1: ${e?.message ?? e}`);
+  }
 }
