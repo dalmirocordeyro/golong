@@ -1,0 +1,49 @@
+# Base de datos de visitas (Cloudflare D1 "dolarahora-visitas"): la crea si no existe, crea la tabla
+# y muestra su ID y cuántas visitas tiene guardadas. Corre al cambiar este archivo o a mano desde Actions.
+# El Worker (worker/index.js) guarda ahí cada visita cuando la base está conectada en wrangler.jsonc.
+name: Base de visitas
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/visitas.yml']
+
+jobs:
+  base:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Crear la base y la tabla
+        run: |
+          if ! npx wrangler d1 list --json > lista.json 2> error.txt; then
+            cat error.txt
+            echo "::error title=Sin permiso para D1::El token de Cloudflare (CLOUDFLARE_API_TOKEN) no puede usar D1. Editalo en Cloudflare > My Profile > API Tokens y agregale el permiso Account > D1 > Edit."
+            exit 1
+          fi
+          if ! grep -q '"dolarahora-visitas"' lista.json; then
+            npx wrangler d1 create dolarahora-visitas
+            npx wrangler d1 list --json > lista.json
+          fi
+          id=$(node -e "const l=JSON.parse(require('fs').readFileSync('lista.json','utf8'));console.log((l.find(d=>d.name==='dolarahora-visitas')||{}).uuid||'')")
+          echo "::notice title=ID de la base de visitas::$id"
+          npx wrangler d1 execute dolarahora-visitas --remote --command "CREATE TABLE IF NOT EXISTS visitas (id INTEGER PRIMARY KEY AUTOINCREMENT, fecha TEXT NOT NULL, ip TEXT, pais TEXT, region TEXT, ciudad TEXT, red TEXT, pagina TEXT, viene_de TEXT, navegador TEXT, estado INTEGER); CREATE INDEX IF NOT EXISTS visitas_fecha ON visitas (fecha); CREATE INDEX IF NOT EXISTS visitas_ip ON visitas (ip);"
+
+      - name: Contar visitas guardadas
+        run: |
+          npx wrangler d1 execute dolarahora-visitas --remote --json --command "SELECT COUNT(*) AS n, COUNT(DISTINCT ip) AS ips, MIN(fecha) AS desde, MAX(fecha) AS hasta FROM visitas" > cuenta.json
+          r=$(node -e "const j=JSON.parse(require('fs').readFileSync('cuenta.json','utf8'));const x=j[0].results[0];console.log(x.n+' visitas de '+x.ips+' IPs, desde '+(x.desde||'—')+' hasta '+(x.hasta||'—'))")
+          echo "::notice title=Visitas guardadas::$r"
