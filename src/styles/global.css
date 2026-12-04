@@ -138,11 +138,15 @@ main { padding-bottom: 48px; }
   .header-row .nav + .nav { grid-column: 2; grid-row: 2; border-top: 1px solid var(--border); align-self: stretch; }
   .header-row .header-tools { grid-column: 3; grid-row: 2; border-top: 1px solid var(--border); align-self: stretch; }
 }
-/* Entre 1240 y 1365 px el piso de Argentina queda justo: un poco menos de aire entre links. */
+/* Entre 1240 y 1519 px el piso de Argentina queda justo: letra un poco más chica y menos aire entre links. */
+@media (min-width: 1240px) and (max-width: 1519px) {
+  .header-row { column-gap: 14px; }
+  .header-row .nav-piso { width: 74px; }
+  .header-row .nav a { font-size: 0.8rem; padding-left: 4px; padding-right: 4px; }
+}
 @media (min-width: 1240px) and (max-width: 1365px) {
-  .header-row { column-gap: 16px; }
-  .header-row .nav-piso { width: 68px; }
-  .header-row .nav a { padding-left: 5px; padding-right: 5px; }
+  .header-row .nav a { font-size: 0.77rem; padding-left: 3.5px; padding-right: 3.5px; }
+  .header-row .nav { gap: 1px; }
 }
 .nav-piso {
   flex: none; width: 76px; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.09em;
