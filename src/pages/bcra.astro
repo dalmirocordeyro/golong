@@ -12,7 +12,9 @@ const v = (id: number) => vars.find((x) => x.id === id);
 const diarias = vars.filter((x) => !x.mensual);
 const mensuales = vars.filter((x) => x.mensual);
 const grupos = (lista: VarBcra[]) => [...new Set(lista.map((x) => x.grupo))].map((g) => ({ g, items: lista.filter((x) => x.grupo === g) }));
-const ultimoDiario = diarias.reduce((a, x) => (x.fecha > a ? x.fecha : a), '');
+// CER, UVA, ICL y la banda se publican por adelantado: el último dato es el más nuevo que no esté en el futuro.
+const hoy = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+const ultimoDiario = diarias.reduce((a, x) => (x.fecha > a && x.fecha <= hoy ? x.fecha : a), '');
 
 const reservas = v(1);
 const mayorista = v(5);
