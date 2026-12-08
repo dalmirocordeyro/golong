@@ -41,6 +41,7 @@ export default {
     if (url.pathname === '/api/historia') return historia(url, ctx);
     if (url.pathname === '/api/agro') return agro(ctx);
     if (url.pathname === '/api/bcra') return bcra(url, ctx);
+    if (url.pathname === '/api/surtidor') return surtidor(ctx);
     const res = await env.ASSETS.fetch(request);
     if (request.method === 'GET' && !url.pathname.startsWith('/api/') && (res.headers.get('content-type') || '').includes('text/html')) {
       ctx.waitUntil(registrarVisita(request, url, res.status, env));
@@ -195,6 +196,33 @@ async function agro(ctx) {
   });
   if (ok) ctx.waitUntil(cache.put(clave, res.clone()));
   return res;
+}
+
+// /api/surtidor → archivo de precios en surtidor de la Secretaría de Energía (Resolución 314/2016), tal cual.
+// Lo usa el build (src/lib/energia.ts): el servidor de Energía no atiende conexiones desde fuera del país.
+// Seis horas de caché.
+const SURTIDOR_SEG = 21600;
+
+async function surtidor(ctx) {
+  const cache = caches.default;
+  const clave = new Request('https://cache.dolarahora.com.ar/surtidor');
+  const guardada = await cache.match(clave);
+  if (guardada) return guardada;
+  try {
+    const pkg = await fetch('https://datos.energia.gob.ar/api/3/action/package_show?id=precios-en-surtidor', { headers: NAVEGADOR });
+    if (!pkg.ok) throw new Error(`Energía ${pkg.status}`);
+    const rec = (await pkg.json()).result.resources.find((r) => /314/.test(r.name) && !/hist/i.test(r.name));
+    if (!rec || !/^https:\/\/datos\.energia\.gob\.ar\//.test(rec.url)) throw new Error('Energía: no está el archivo de precios vigentes');
+    const r = await fetch(rec.url, { headers: NAVEGADOR });
+    if (!r.ok) throw new Error(`Energía ${r.status}`);
+    const res = new Response(r.body, {
+      headers: { 'content-type': 'text/csv; charset=utf-8', 'cache-control': `public, max-age=${SURTIDOR_SEG}` },
+    });
+    ctx.waitUntil(cache.put(clave, res.clone()));
+    return res;
+  } catch (e) {
+    return new Response(String(e?.message ?? e), { status: 502, headers: { 'cache-control': 'no-store' } });
+  }
 }
 
 const BCRA_SEG = 900;
