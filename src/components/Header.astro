@@ -1,6 +1,6 @@
 ---
 import Logo from './Logo.astro';
-import { MENU, grupoActivo, itemActivo, rutaLimpia } from '../lib/menu';
+import { DESTACADOS, MENU, grupoActivo, itemActivo, rutaLimpia } from '../lib/menu';
 const path = rutaLimpia(Astro.url.pathname);
 const cur = (href: string) => (itemActivo(href, path) ? 'page' : undefined);
 ---
@@ -9,6 +9,17 @@ const cur = (href: string) => (itemActivo(href, path) ? 'page' : undefined);
     <Logo />
     <nav class="menu" aria-label="Secciones">
       <ul class="menu-l">
+        <li class="menu-g menu-dest" data-menu-g>
+          <button type="button" class="menu-b" aria-expanded="false" aria-controls="m-destacados">
+            Destacados
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+          <ul class="menu-p" id="m-destacados">
+            {DESTACADOS.map((x) => (
+              <li><a href={x.href} aria-current={cur(x.href)}><span class="md-i" aria-hidden="true">{x.icono}</span><span><b>{x.titulo}</b><small>{x.texto}</small></span></a></li>
+            ))}
+          </ul>
+        </li>
         {MENU.map((g) =>
           g.items.length === 1 ? (
             <li class="menu-g">
@@ -46,6 +57,14 @@ const cur = (href: string) => (itemActivo(href, path) ? 'page' : undefined);
   </div>
   <nav class="cajon" id="cajon" aria-label="Secciones" hidden>
     <div class="wrap cajon-in">
+      <section class="cajon-g cajon-dest">
+        <h2>Destacados</h2>
+        <ul>
+          {DESTACADOS.map((x) => (
+            <li><a href={x.href} aria-current={cur(x.href)}><span aria-hidden="true">{x.icono}</span>{x.titulo}</a></li>
+          ))}
+        </ul>
+      </section>
       {MENU.map((g) => (
         <section class="cajon-g">
           <h2>{g.label}</h2>

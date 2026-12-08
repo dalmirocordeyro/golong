@@ -11,7 +11,9 @@ import AdSlot from '../components/AdSlot.astro';
 import { getSiteData } from '../lib/data';
 import { brecha, brechaHistory, breadth, lastDays } from '../lib/derived';
 import { renderSparkline } from '../lib/chart';
-import { monthYear, num, pct, price } from '../lib/format';
+import { arDateKey, monthYear, num, pct, price } from '../lib/format';
+import { DESTACADOS } from '../lib/menu';
+import { EVENTOS } from '../content/calendario';
 import { SITE } from '../site.config';
 
 const data = await getSiteData();
@@ -23,6 +25,13 @@ const cedTop = ['SPY', 'QQQ', 'AAPL', 'NVDA', 'MELI'].map((s) => data.cedears.fi
 const cryptoTop = data.crypto.filter((c) => ['bitcoin', 'ethereum', 'solana', 'ripple'].includes(c.id));
 const brechaBlueHist = lastDays(brechaHistory(d, 'blue'), 365);
 const inf = data.inflacion;
+
+// Destacados: el del calendario muestra el próximo evento.
+const hoy = arDateKey(new Date());
+const prox = EVENTOS.filter((e) => e.fecha >= hoy).sort((a, b) => `${a.fecha}${a.hora ?? ''}`.localeCompare(`${b.fecha}${b.hora ?? ''}`))[0];
+const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const diaCorto = (f: string) => `${DIAS[new Date(`${f}T12:00:00Z`).getUTCDay()]} ${f.slice(8, 10)}/${f.slice(5, 7)}`;
+const destacados = DESTACADOS.map((x) => (x.href === '/calendario' && prox ? { ...x, texto: `Próximo: ${diaCorto(prox.fecha)}, ${prox.titulo}` } : x));
 
 ---
 <Base
@@ -59,6 +68,16 @@ const inf = data.inflacion;
       </a>
     ))}
   </div>
+
+  <nav class="destacados" aria-labelledby="dest-t">
+    <h2 id="dest-t" class="visually-hidden">Destacados</h2>
+    {destacados.map((x) => (
+      <a class="dest" href={x.href}>
+        <span class="dest-i" aria-hidden="true">{x.icono}</span>
+        <span class="dest-x"><b>{x.titulo}</b><span>{x.texto}</span></span>
+      </a>
+    ))}
+  </nav>
 
   <section class="section mi-panel card" data-mi-panel hidden aria-labelledby="mi-panel">
     <div class="flex between"><h2 id="mi-panel" class="mt-0">Mi panel</h2><span class="muted" style="font-size:.8rem">Guardado en este navegador</span></div>

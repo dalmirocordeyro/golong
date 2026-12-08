@@ -116,6 +116,8 @@ function definiciones(): Def[] {
     // Energía y minería
     { id: 'plata', nombre: 'Plata', detalle: 'US$ por onza · futuro (COMEX)', grupo: 'energia', yahoo: 'SI=F', format: 'usd' },
     { id: 'platino', nombre: 'Platino', detalle: 'US$ por onza · futuro (NYMEX)', grupo: 'energia', yahoo: 'PL=F', format: 'usd' },
+    { id: 'acero', nombre: 'Acero laminado en caliente', detalle: 'US$ por tonelada · bobina HRC, EE.UU. · futuro (COMEX)', grupo: 'energia', yahoo: 'HRC=F', format: 'usd', factor: 1.102311 },
+    { id: 'diesel', nombre: 'Diésel (gasoil)', detalle: 'US$ por litro · ULSD, Nueva York · futuro (NYMEX)', grupo: 'energia', yahoo: 'HO=F', format: 'usd', factor: 0.264172 },
     { id: 'gas-hh', nombre: 'Gas natural (Henry Hub)', detalle: 'US$ por millón de BTU · futuro (NYMEX)', grupo: 'energia', yahoo: 'NG=F', format: 'usd' },
     { id: 'uranio', nombre: 'Uranio (URA)', detalle: 'ETF de empresas de uranio', grupo: 'energia', yahoo: 'URA', format: 'usd' },
     { id: 'litio', nombre: 'Litio (LIT)', detalle: 'ETF de empresas de litio y baterías', grupo: 'energia', yahoo: 'LIT', format: 'usd' },

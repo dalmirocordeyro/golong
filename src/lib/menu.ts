@@ -65,6 +65,7 @@ export const MENU: GrupoMenu[] = [
     items: [
       { href: '/agro', label: '🐄\u2009Kilo Vivo y Agro' },
       { href: '/energia-mineria', label: '\u26CF\uFE0F Energía y minería' },
+      { href: '/energia-mineria#combustibles', label: 'Nafta, gasoil y GNC' },
     ],
   },
   {
@@ -89,6 +90,23 @@ export const MENU: GrupoMenu[] = [
       { href: '/herramientas/conversor', label: 'Conversor de monedas' },
     ],
   },
+];
+
+export interface Destacado {
+  href: string;
+  icono: string;
+  titulo: string;
+  texto: string;
+}
+
+/** Secciones que se muestran aparte: en la portada, primeras en el cajón y en su propio submenú. */
+export const DESTACADOS: Destacado[] = [
+  { href: '/calendario', icono: '\u{1F4C5}', titulo: 'Calendario económico', texto: 'INDEC, Fed, BCE, pagos de bonos y vencimientos, en hora argentina' },
+  { href: '/conflictos', icono: '\u{1F525}', titulo: 'Conflictos', texto: 'Riesgo geopolítico, rutas marítimas y precios que mueven las guerras' },
+  { href: '/agro', icono: '\u{1F404}', titulo: 'Kilo Vivo y Agro', texto: 'Hacienda en Cañuelas y granos en Rosario y Chicago' },
+  { href: '/bonos', icono: '\u{1F4C8}', titulo: 'Bonos', texto: 'TIR, duration, paridad y curva de los soberanos, en vivo' },
+  { href: '/herramientas/carry-trade', icono: '\u{1F9EE}', titulo: 'Carry trade', texto: 'Rendimiento de cada letra y dólar MEP de equilibrio' },
+  { href: '/ram-chips', icono: '\u{1F4BE}', titulo: 'RAM y Chips', texto: 'Precio de la memoria y acciones de los fabricantes' },
 ];
 
 /** Ruta sin ".html" ni barra final. */

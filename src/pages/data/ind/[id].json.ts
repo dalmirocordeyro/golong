@@ -5,15 +5,16 @@ import { getIndicadores } from '../../../lib/indicadores';
 import { getChips } from '../../../lib/chips';
 import { getBcraDatos } from '../../../lib/bcra-datos';
 import { getMundo } from '../../../lib/mundo';
+import { getEnergia } from '../../../lib/energia';
 import type { ValueFormat } from '../../../lib/chart';
 import type { Point } from '../../../lib/types';
 
 interface Serie { id: string; nombre: string; format: ValueFormat; fecha: string; points: Point[] }
 
 export const getStaticPaths: GetStaticPaths = async () => {
-  const [{ items }, { precios }, bcra, { monedas }] = await Promise.all([getIndicadores(), getChips(), getBcraDatos(), getMundo()]);
+  const [{ items }, { precios }, bcra, { monedas }, { mensuales }] = await Promise.all([getIndicadores(), getChips(), getBcraDatos(), getMundo(), getEnergia()]);
   const series: Serie[] = [
-    ...[...items, ...precios].map(({ id, nombre, format, fecha, points }) => ({ id, nombre, format, fecha, points })),
+    ...[...items, ...precios, ...mensuales].map(({ id, nombre, format, fecha, points }) => ({ id, nombre, format, fecha, points })),
     ...bcra.map((v) => ({
       id: `bcra-${v.id}`,
       nombre: v.nombre,

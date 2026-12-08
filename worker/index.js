@@ -28,7 +28,7 @@ const PERMITIDOS = new Set([
   'ZC=F', 'ZM=F', 'ZL=F', 'LE=F',
   'EURUSD=X', 'GBPUSD=X', 'JPY=X', 'CNY=X', 'CHF=X', 'BRL=X', 'MXN=X', 'CLP=X', 'COP=X', 'PEN=X', 'UYU=X',
   '^MERV', '^BVSP', '^MXX', '^IPSA', '^STOXX50E', '^GDAXI', '^FTSE', '^FCHI', '^IBEX', '^N225', '^HSI', '000001.SS', '^KS11', '^BSESN', 'EEM',
-  '^IRX', '^FVX', '^TYX', 'SI=F', 'PL=F', 'NG=F', 'URA', 'LIT', 'YPF', 'VIST', 'PAM',
+  '^IRX', '^FVX', '^TYX', 'SI=F', 'PL=F', 'NG=F', 'URA', 'LIT', 'YPF', 'VIST', 'PAM', 'HRC=F', 'HO=F',
 ]);
 const FUTURO_DXY = /^DX[HMUZ]\d{2}\.NYB$/;
 const CACHE_SEG = 60;

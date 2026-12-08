@@ -3,30 +3,89 @@ import Base from '../layouts/Base.astro';
 import TablaInd from '../components/TablaInd.astro';
 import Comparar from '../components/Comparar.astro';
 import { getIndicadores } from '../lib/indicadores';
-import { dmy } from '../lib/format';
+import { getEnergia, PRODUCTOS } from '../lib/energia';
+import { valorHtml, variacionHtml } from '../lib/indicadores-fmt';
+import { dmy, monthYear, num } from '../lib/format';
 
-const { items } = await getIndicadores();
+const [{ items }, { mensuales, surtidor }] = await Promise.all([getIndicadores(), getEnergia()]);
 const por = (ids: string[]) => ids.map((id) => items.find((i) => i.id === id)).filter((i) => !!i);
-const energia = por(['brent', 'wti', 'gas-hh', 'ttf']);
-const metales = por(['oro', 'plata', 'cobre', 'platino']);
+const energia = por(['brent', 'wti', 'diesel', 'gas-hh', 'ttf']);
+const metales = por(['oro', 'plata', 'cobre', 'platino', 'acero']);
 const transicion = por(['litio', 'uranio']);
 const vacaMuerta = por(['ypf-adr', 'vista-adr', 'pampa-adr']);
 const todas = [...energia, ...metales, ...transicion, ...vacaMuerta];
-const meta = Object.fromEntries(todas.map((i) => [i.id, { n: i.nombre, f: i.format, d: i.detalle, y: i.yahoo, k: i.factor ?? 1 }]));
+const meta = Object.fromEntries([
+  ...todas.map((i) => [i.id, { n: i.nombre, f: i.format, d: i.detalle, y: i.yahoo, k: i.factor ?? 1 }]),
+  ...mensuales.map((i) => [i.id, { n: i.nombre, f: i.format, d: i.detalle, y: '', k: 1, m: 1 }]),
+]);
 const fecha = todas.reduce((a, i) => (i.fecha > a ? i.fecha : a), '');
 ---
-<Base title="Energía y minería hoy: petróleo, gas, oro, cobre, litio y uranio" description="Precio del petróleo Brent y WTI, gas natural, oro, plata, cobre, platino, litio y uranio, y las petroleras de Vaca Muerta en Wall Street, con gráficos y variación en el año." crumbs={[{ label: 'Energía y minería', href: '/energia-mineria' }]}>
+<Base title="Energía y minería hoy: petróleo, gas, diésel, nafta, acero, hierro, carbón, oro, cobre y litio" description="Precio del petróleo, el gas natural, el diésel, el acero, el mineral de hierro, el carbón, el oro, el cobre, el litio y el uranio, y el precio de la nafta, el gasoil y el GNC en surtidor por provincia, con gráficos." crumbs={[{ label: 'Energía y minería', href: '/energia-mineria' }]}>
   <section class="page-head">
     <h1>&#x26CF;&#xFE0F; Energía y minería</h1>
-    <p class="lead">Petróleo, gas, metales, litio y uranio, y las petroleras de Vaca Muerta en Wall Street. Tocá una fila para ver su gráfico.{fecha && <> Último dato: {dmy(fecha)}.</>}</p>
+    <p class="lead">Petróleo, gas, diésel, metales, hierro, carbón, litio y uranio; combustibles en surtidor en la Argentina, y las petroleras de Vaca Muerta en Wall Street. Tocá una fila para ver su gráfico.{fecha && <> Último dato: {dmy(fecha)}.</>}</p>
     <div class="status-line"><span data-ind-vivo hidden></span></div>
   </section>
-  <TablaInd titulo="Petróleo y gas" items={energia} anio />
+  <TablaInd titulo="Petróleo, gas y diésel" items={energia} anio />
+
+  {surtidor && (
+    <section class="section card" id="combustibles">
+      <h2 class="card-title">Combustibles en surtidor</h2>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <caption class="visually-hidden">Precio de los combustibles en surtidor por provincia, en pesos</caption>
+          <thead>
+            <tr>
+              <th scope="col" style="text-align:left">Lugar</th>
+              {PRODUCTOS.map((p) => <th scope="col">{p.nombre}<br /><span class="muted" style="font-weight:400">$ por {p.unidad}</span></th>)}
+              <th scope="col" class="opt">Estaciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {surtidor.filas.map((f) => (
+              <tr>
+                <th scope="row" style="text-align:left">{f.lugar}</th>
+                {f.precios.map((v) => <td class="num">{v == null ? '—' : `$${num(v, v % 1 ? 1 : 0)}`}</td>)}
+                <td class="num opt">{num(f.estaciones, 0)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="tbl-foot">Mediana de los precios que las estaciones informaron a la Secretaría de Energía entre el {dmy(surtidor.desde)} y el {dmy(surtidor.hasta)}, en horario diurno. "—": menos de cinco estaciones informaron.</p>
+    </section>
+  )}
+
   <TablaInd titulo="Metales" items={metales} anio />
+
+  {mensuales.length > 0 && (
+    <section class="section card">
+      <h2 class="card-title">Hierro, carbón y gas licuado</h2>
+      <div class="tbl-wrap">
+        <table class="tbl" data-ind-tabla>
+          <caption class="visually-hidden">Precios mensuales del mineral de hierro, el carbón y el gas natural licuado</caption>
+          <thead><tr><th scope="col" style="text-align:left">Indicador</th><th scope="col">Último</th><th scope="col">Mes</th><th scope="col">Mes anterior</th><th scope="col">1 año</th></tr></thead>
+          <tbody>
+            {mensuales.map((i) => (
+              <tr data-ind={i.id}>
+                <th scope="row" style="text-align:left"><b>{i.nombre}</b><br /><span class="muted" style="font-size:.8rem;font-weight:400">{i.detalle}</span></th>
+                <td class="num" set:html={valorHtml(i.ultimo, i.format)} />
+                <td class="num">{monthYear(i.fecha)}</td>
+                <td class="num" set:html={variacionHtml(i.var1d, i.format)} />
+                <td class="num" set:html={variacionHtml(i.var1a, i.format)} />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="tbl-foot">Promedios mensuales del FMI. No se negocian en un mercado con precio diario público.</p>
+    </section>
+  )}
+
   <TablaInd titulo="Litio y uranio" items={transicion} anio nota="No hay un precio público y gratuito del litio ni del uranio: se siguen con fondos (ETF) de las empresas del sector." />
   <TablaInd titulo="Vaca Muerta en Wall Street" items={vacaMuerta} anio />
-  <Comparar items={todas} elegidos={['brent', 'cobre', 'litio']} />
-  <p class="tbl-foot">Fuente: Yahoo Finance, con demora.</p>
+  <Comparar items={todas} elegidos={['brent', 'diesel', 'acero']} />
+  <p class="tbl-foot">Fuentes: Yahoo Finance (con demora), FMI vía FRED (hierro, carbón y gas licuado) y Secretaría de Energía (combustibles en surtidor).</p>
   <script id="ind-meta" type="application/json" set:html={JSON.stringify(meta)} />
 </Base>
 

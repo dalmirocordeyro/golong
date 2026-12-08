@@ -62,6 +62,6 @@ document.addEventListener('keydown', (e) => {
 });
 
 // Si se agranda la ventana con el cajón abierto, se cierra.
-matchMedia('(min-width: 1100px)').addEventListener('change', (m) => {
+matchMedia('(min-width: 1180px)').addEventListener('change', (m) => {
   if (m.matches) cajonAbierto(false);
 });

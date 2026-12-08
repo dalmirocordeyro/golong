@@ -450,8 +450,39 @@ function ecos(servicio, resto) {
   return rows.length ? fila(rows) : { RESULT: { CODE: 'INFO-200', MESSAGE: '해당하는 데이터가 없습니다.' } };
 }
 
+
+// Secretaría de Energía: precios en surtidor (Resolución 314/2016), con algunas cargas viejas y una errónea.
+function energiaPaquete() {
+  return { success: true, result: { resources: [
+    { name: 'Precios en Surtidor - Resolución 314/2016', url: 'https://datos.energia.gob.ar/dataset/x/resource/y/download/precios_en_surtidor.csv' },
+    { name: 'Precios Historicos', url: 'https://datos.energia.gob.ar/dataset/x/resource/z/download/precios_historicos.csv' },
+  ] } };
+}
+function surtidorCsv() {
+  const r = rng('surtidor');
+  const prods = [[19, 'Gas Oil Grado 2', 2400], [21, 'Gas Oil Grado 3', 2700], [2, 'Nafta (súper) entre 92 y 95 Ron', 2230], [3, 'Nafta (premium) de más de 95 Ron', 2490], [6, 'GNC', 790]];
+  const provs = [['CAPITAL FEDERAL', 40], ['BUENOS AIRES', 120], ['CORDOBA', 30], ['SANTA FE', 25], ['MENDOZA', 8], ['NEUQUEN', 6], ['TUCUMAN', 3]];
+  const filas = ['indice_tiempo,idempresa,cuit,empresa,direccion,localidad,provincia,region,idproducto,producto,idtipohorario,tipohorario,precio,fecha_vigencia,idempresabandera,empresabandera,latitud,longitud,geojson'];
+  let id = 1000;
+  for (const [prov, n] of provs) for (let k = 0; k < n; k++) {
+    id++;
+    const vieja = r() < 0.3;
+    const fecha = addDays(TAIL_END, vieja ? -200 - Math.floor(r() * 300) : -Math.floor(r() * 40));
+    for (const [idp, prod, base] of prods) {
+      if (idp === 6 && r() < 0.6) continue;
+      let precio = Math.round(base * (vieja ? 0.6 : 1) * (1 + (r() - 0.5) * 0.06));
+      if (prov === 'NEUQUEN' && idp === 6 && k === 0) precio = 23.5;
+      for (const [idh, hor] of [[2, 'Diurno'], [3, 'Nocturno']])
+        filas.push(`${fecha.slice(0, 7)},${id},30-0000000-0,"ESTACION ${id}, S.A.","Ruta ${k}, km 1",LOCALIDAD,${prov},PAMPEANA,${idp},${prod},${idh},${hor},${precio}.0,${fecha} 10:00:00,28,PUMA,-34.6,-58.5,"{""type"":""Point""}"`);
+    }
+  }
+  return { __raw: filas.join('\n') + '\n', type: 'text/csv' };
+}
+
 const routes = [
   [/^\/fred\.stlouisfed\.org\/graph\/fredgraph\.csv$/, () => fredCsv()],
+  [/^\/datos\.energia\.gob\.ar\/api\/3\/action\/package_show$/, () => energiaPaquete()],
+  [/^\/datos\.energia\.gob\.ar\/dataset\/x\/resource\/y\/download\/precios_en_surtidor\.csv$/, () => surtidorCsv()],
   [/^\/ecos\.bok\.or\.kr\/api\/(StatisticTableList|StatisticItemList|StatisticSearch)\/[^/]+\/json\/kr\/\d+\/\d+\/?(.*)$/, (m) => ecos(m[1], m[2])],
   [/^\/www\.matteoiacoviello\.com\/gpr_files\/data_gpr_daily_recent\.xls$/, () => gpr()],
   [/^\/www\.cboe\.com\/us\/futures\/market_statistics\/settlement\/csv$/, () => cboeSettlement()],
