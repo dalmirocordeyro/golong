@@ -96,6 +96,19 @@ export function shortDateTime(iso: string | Date): string {
   return `${p.weekday} ${p.day}/${p.month} ${p.hour}:${p.minute}`;
 }
 
+/**
+ * Hora de actualización, en un solo formato para todo el sitio:
+ * "08:42" si es de hoy, "ayer 18:05" si es de ayer y "vie 04/12 15:55" si es anterior.
+ */
+export function horaCorta(iso: string | Date, now = new Date()): string {
+  const d = typeof iso === 'string' ? new Date(iso) : iso;
+  const p = arParts(d);
+  const hm = `${p.hour}:${p.minute}`;
+  if (arDateKey(d) === arDateKey(now)) return hm;
+  if (arDateKey(d) === arDateKey(new Date(now.getTime() - 864e5))) return `ayer ${hm}`;
+  return `${p.weekday} ${p.day}/${p.month} ${hm}`;
+}
+
 /** "18/09/2026" a partir de "2026-09-18" */
 export function dmy(key: string): string {
   const [y, m, d] = key.split('-');

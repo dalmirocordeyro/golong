@@ -1,0 +1,86 @@
+// Menú del sitio: grupos con submenú en la compu y un cajón desplegable en el celular.
+// Para sumar una página, agregala en el grupo que corresponda. Un grupo con un solo
+// link se muestra como link directo.
+
+export interface ItemMenu {
+  href: string;
+  label: string;
+}
+export interface GrupoMenu {
+  id: string;
+  label: string;
+  items: ItemMenu[];
+}
+
+export const MENU: GrupoMenu[] = [
+  {
+    id: 'dolar',
+    label: 'Dólar',
+    items: [
+      { href: '/dolar', label: 'Todos los dólares' },
+      { href: '/dolar/blue', label: 'Dólar blue' },
+      { href: '/dolar/oficial', label: 'Dólar oficial' },
+      { href: '/dolar/mep', label: 'Dólar MEP' },
+      { href: '/dolar/ccl', label: 'Dólar CCL' },
+      { href: '/dolar/tarjeta', label: 'Dólar tarjeta' },
+      { href: '/dolar/cripto', label: 'Dólar cripto' },
+      { href: '/dolar/mayorista', label: 'Dólar mayorista' },
+      { href: '/brecha', label: 'Brecha cambiaria' },
+      { href: '/dolar-futuro', label: 'Dólar futuro' },
+    ],
+  },
+  {
+    id: 'mercados',
+    label: 'Mercados',
+    items: [
+      { href: '/acciones', label: 'Acciones' },
+      { href: '/cedears', label: 'CEDEARs' },
+      { href: '/adrs', label: 'ADRs' },
+    ],
+  },
+  {
+    id: 'bonos',
+    label: 'Bonos y tasas',
+    items: [
+      { href: '/bonos', label: 'Bonos' },
+      { href: '/cauciones', label: 'Cauciones' },
+      { href: '/riesgo-pais', label: 'Riesgo país' },
+    ],
+  },
+  {
+    id: 'economia',
+    label: 'Economía',
+    items: [
+      { href: '/inflacion', label: 'Inflación' },
+      { href: '/bcra', label: 'Datos BCRA' },
+    ],
+  },
+  {
+    id: 'agro',
+    label: 'Agro y energía',
+    items: [{ href: '/agro', label: '🐄\u2009Kilo Vivo y Agro' }],
+  },
+  {
+    id: 'mundo',
+    label: 'Mundo',
+    items: [
+      { href: '/indicadores', label: '🌎 Indicadores globales' },
+      { href: '/conflictos', label: '🔥 Conflictos' },
+      { href: '/ram-chips', label: '💾 RAM y Chips' },
+      { href: '/cripto', label: 'Cripto' },
+    ],
+  },
+  {
+    id: 'herramientas',
+    label: 'Herramientas',
+    items: [{ href: '/herramientas/carry-trade', label: 'Carry trade' }],
+  },
+];
+
+/** Ruta sin ".html" ni barra final. */
+export const rutaLimpia = (p: string) => p.replace(/\.html$/, '').replace(/\/(index)?$/, '') || '/';
+
+export const itemActivo = (href: string, path: string) =>
+  href === '/dolar' ? path === '/dolar' : path === href;
+
+export const grupoActivo = (g: GrupoMenu, path: string) => g.items.some((i) => itemActivo(i.href, path));
