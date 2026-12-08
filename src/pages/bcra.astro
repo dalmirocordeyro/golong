@@ -37,7 +37,7 @@ const metaJson = JSON.stringify(meta).replace(/</g, '\\u003c');
     <p class="lead">Variables diarias y mensuales que publica el Banco Central. Tocá cualquier fila para ver su gráfico.</p>
     <div class="status-line">
       {ultimoDiario && <span>Último dato diario: <b data-bcra-ultimo={ultimoDiario}>{diaCorto(ultimoDiario)}</b></span>}
-      <Updated iso={data.generatedAt} prefix="Datos de " live="bcra" />
+      <Updated iso={data.generatedAt} live="bcra" />
     </div>
   </section>
 

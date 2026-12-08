@@ -21,11 +21,11 @@ const cols: Column<Quote>[] = [
   <section class="page-head">
     <h1>ADRs argentinos hoy</h1>
     <p class="lead">Empresas argentinas (y latinoamericanas con fuerte presencia local) que cotizan en Wall Street. Precios en dólares, con demora.</p>
-    <div class="status-line"><Updated iso={data.generatedAt} prefix="Datos de " live="mercado" /></div>
+    <div class="status-line"><Updated iso={data.generatedAt} live="mercado" /></div>
   </section>
 
   <section class="card">
-    <DataTable rows={[...data.adrs].sort((a, b) => b.monto - a.monto)} columns={cols} caption="ADRs argentinos" sortKey="monto" note="Monto operado en dólares." mercado="usa_stocks,usa_adrs" />
+    <DataTable rows={[...data.adrs].sort((a, b) => b.monto - a.monto)} columns={cols} caption="ADRs argentinos" sortKey="monto" note="Monto operado en dólares." mercado="usa_stocks,usa_adrs" rowKey={(r: Quote) => r.symbol} />
   </section>
 
   <AdSlot slot="inline" />

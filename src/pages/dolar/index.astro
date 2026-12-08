@@ -41,7 +41,7 @@ const d = data.dollars;
                 <td><b><Price value={x.venta} live={`d:${m.slug}:venta`} /></b></td>
                 <td class="opt"><Delta value={x.varPct} plain live={`d:${m.slug}:var`} /></td>
                 <td class="opt">{m.slug === 'oficial' ? '—' : <span data-live={`brecha:${m.slug}`}>{pct(brecha(d, m.slug), 1, false)}</span>}</td>
-                <td class="opt"><Updated iso={x.fecha} live={`d:${m.slug}:time`} /></td>
+                <td class="opt"><Updated iso={x.fecha} prefix="" live={`d:${m.slug}:time`} /></td>
               </tr>
             );
           })}

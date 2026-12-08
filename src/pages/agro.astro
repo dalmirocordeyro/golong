@@ -31,7 +31,7 @@ const metaJson = JSON.stringify(meta).replace(/</g, '\\u003c');
     <p class="lead">Hacienda en el Mercado Agroganadero de Cañuelas, granos en Rosario y en Chicago.</p>
     <div class="status-line">
       <span hidden={!h}>Mercado Agroganadero · rueda del <b data-agro="fecha">{h ? diaCorto(h.fecha) : ''}</b></span>
-      <Updated iso={data.generatedAt} prefix="Datos de " live="agro" />
+      <Updated iso={data.generatedAt} live="agro" />
     </div>
   </section>
 

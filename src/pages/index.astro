@@ -11,7 +11,7 @@ import AdSlot from '../components/AdSlot.astro';
 import { getSiteData } from '../lib/data';
 import { brecha, brechaHistory, breadth, lastDays } from '../lib/derived';
 import { renderSparkline } from '../lib/chart';
-import { monthYear, num, pct } from '../lib/format';
+import { monthYear, num, pct, price } from '../lib/format';
 import { SITE } from '../site.config';
 
 const data = await getSiteData();
@@ -28,6 +28,7 @@ const inf = data.inflacion;
 <Base
   title={`Dólar hoy en Argentina: blue, oficial, MEP y CCL en vivo | ${SITE.name}`}
   rawTitle
+  strip={false}
   description="Dólar blue, oficial, MEP y CCL en vivo, con riesgo país, inflación, bonos y CEDEARs."
   jsonLd={[
     {
@@ -45,7 +46,28 @@ const inf = data.inflacion;
     <h1>Dólar Ahora</h1>
     <div class="status-line">
       <span class="pill" data-market-status data-state="closed"><span class="dot"></span><span class="lbl">Mercado</span></span>
-      <span>Precios de venta · se actualizan solos cada minuto<span data-live-status hidden> · última consulta <b data-live-clock></b></span></span>
+      <span>Precios de venta · se actualizan solos cada minuto<span data-live-status hidden> · actualizado <b data-live-clock></b></span></span>
+    </div>
+  </section>
+
+  <div class="resumen" aria-label="Cotizaciones principales" data-nosnippet>
+    {(['blue', 'oficial', 'mep', 'ccl'] as const).map((s) => (
+      <a class="res" href={`/dolar/${s}`}>
+        <span class="res-n">{d[s].nombre}</span>
+        <b class="res-p num" data-live={`d:${s}:venta`} data-fmt="plain" data-cur="$">${price(d[s].venta)}</b>
+        <Delta value={d[s].varPct} plain live={`d:${s}:var`} />
+      </a>
+    ))}
+  </div>
+
+  <section class="section mi-panel card" data-mi-panel hidden aria-labelledby="mi-panel">
+    <div class="flex between"><h2 id="mi-panel" class="mt-0">Mi panel</h2><span class="muted" style="font-size:.8rem">Guardado en este navegador</span></div>
+    <div class="tbl-wrap">
+      <table class="tbl" data-mi-panel-tabla data-mercado="">
+        <caption class="visually-hidden">Mis especies favoritas</caption>
+        <thead><tr><th scope="col">Especie</th><th scope="col">Precio</th><th scope="col">Var.</th><th scope="col"><span class="visually-hidden">Quitar</span></th></tr></thead>
+        <tbody></tbody>
+      </table>
     </div>
   </section>
 
