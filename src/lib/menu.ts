@@ -56,6 +56,7 @@ export const MENU: GrupoMenu[] = [
     items: [
       { href: '/inflacion', label: 'Inflación' },
       { href: '/bcra', label: 'Datos BCRA' },
+      { href: '/calendario', label: 'Calendario económico' },
     ],
   },
   {

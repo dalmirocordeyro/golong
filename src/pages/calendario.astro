@@ -1,0 +1,97 @@
+---
+import Base from '../layouts/Base.astro';
+import { EVENTOS, type Evento } from '../content/calendario';
+import { getSiteData } from '../lib/data';
+import { flujos } from '../lib/bonos-calc';
+import { vtoPesos, clasePesos } from '../lib/pesos';
+import { arDateKey, num } from '../lib/format';
+import { addDays } from '../lib/series';
+
+const data = await getSiteData();
+const hoy = arDateKey(new Date());
+const hasta = addDays(hoy, 220);
+const enRango = (f: string) => f >= hoy && f <= hasta;
+
+// Pagos de los bonos en dólares (cada 100 nominales), agrupados por fecha.
+const PARES: [string, string][] = [['AL29', 'GD29'], ['AL30', 'GD30'], ['AL35', 'GD35'], ['AE38', 'GD38'], ['AL41', 'GD41'], ['GD46', '']];
+const pagos = new Map<string, string[]>();
+// Si cae sábado o domingo se paga el lunes (no contempla feriados).
+const habil = (f: string) => {
+  const d = new Date(`${f}T12:00:00Z`).getUTCDay();
+  return d === 6 ? addDays(f, 2) : d === 0 ? addDays(f, 1) : f;
+};
+const sumarPago = (f: string, txt: string) => {
+  const h = habil(f);
+  pagos.set(h, [...(pagos.get(h) ?? []), txt]);
+};
+for (const [a, b] of PARES) {
+  for (const [f, int, am] of flujos(a)) if (enRango(f)) sumarPago(f, `${[a, b].filter(Boolean).join('/')} US$${num(int + am, 2)}`);
+}
+for (const t of ['AN29', 'AO27', 'AO28', 'AO29']) {
+  for (const [f, int, am] of flujos(t)) if (enRango(f)) sumarPago(f, `${t} US$${num(int + am, 2)}`);
+}
+const eventosBonos: Evento[] = [...pagos.entries()].map(([fecha, l]) => ({
+  fecha,
+  titulo: l.length > 2 ? 'Pago de Bonares y Globales' : 'Pago de bonos en dólares',
+  detalle: `Cada 100 nominales: ${l.join(' · ')}`,
+  zona: 'ar',
+}));
+
+// Vencimientos de letras
+const vtos = new Map<string, string[]>();
+for (const l of data.letras) if (enRango(l.vencimiento)) vtos.set(l.vencimiento, [...(vtos.get(l.vencimiento) ?? []), `${l.tipo} ${l.ticker}`]);
+for (const q of data.pesos ?? []) {
+  const v = vtoPesos(q.symbol);
+  const c = clasePesos(q.symbol);
+  if (v && enRango(v)) vtos.set(v, [...(vtos.get(v) ?? []), `${c === 'dl' ? 'Dólar linked' : c === 'cer' ? 'CER' : 'TAMAR'} ${q.symbol}`]);
+}
+const eventosLetras: Evento[] = [...vtos.entries()].map(([fecha, l]) => ({ fecha, titulo: 'Vencimientos del Tesoro', detalle: l.join(' · '), zona: 'ar' }));
+
+const eventos = [...EVENTOS.filter((e) => enRango(e.fecha)), ...eventosBonos, ...eventosLetras].sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.hora ?? '99').localeCompare(b.hora ?? '99'));
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const porMes = new Map<string, Evento[]>();
+for (const e of eventos) porMes.set(e.fecha.slice(0, 7), [...(porMes.get(e.fecha.slice(0, 7)) ?? []), e]);
+const dia = (f: string) => `${DIAS[new Date(`${f}T12:00:00Z`).getUTCDay()]} ${f.slice(8, 10)}/${f.slice(5, 7)}`;
+---
+<Base title="Calendario económico: inflación, INDEC, Fed, pagos de bonos y vencimientos" description="Próximas fechas clave para Argentina y el mundo: inflación y datos del INDEC, decisiones de la Reserva Federal y del BCE, inflación y empleo de EE.UU., pagos de bonos en dólares y vencimientos de letras." crumbs={[{ label: 'Calendario económico', href: '/calendario' }]}>
+  <section class="page-head">
+    <h1>Calendario económico</h1>
+    <p class="lead">Próximas fechas para Argentina y el mundo, en hora argentina.</p>
+    <div class="seg" role="group" aria-label="Filtrar eventos" data-cal-filtro style="margin-top:10px">
+      <button type="button" data-z="todo" aria-pressed="true">Todo</button>
+      <button type="button" data-z="ar" aria-pressed="false">Argentina</button>
+      <button type="button" data-z="mundo" aria-pressed="false">Mundo</button>
+    </div>
+  </section>
+
+  {[...porMes.entries()].map(([mes, lista]) => (
+    <section class="section card cal-mes" data-cal-mes>
+      <h2 class="card-title">{MESES[Number(mes.slice(5, 7)) - 1]} {mes.slice(0, 4)}</h2>
+      <ul class="cal">
+        {lista.map((e) => (
+          <li data-z={e.zona} data-f={e.fecha}>
+            <span class="cal-d">{dia(e.fecha)}{e.hora && <small>{e.hora} h</small>}</span>
+            <span class="cal-t"><b>{e.titulo}</b>{e.detalle && <small>{e.detalle}</small>}</span>
+            <span class="cal-z" data-zona={e.zona}>{e.zona === 'ar' ? 'Argentina' : 'Mundo'}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+
+  <p class="tbl-foot">Fuentes: INDEC (calendario de difusión), Reserva Federal, Banco Central Europeo, Oficina de Estadísticas Laborales de EE.UU. (BLS) y condiciones de emisión de cada título. Los pagos de bonos son cada 100 nominales, interés más amortización.</p>
+</Base>
+
+<script>
+  const hoy = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);
+  const items = [...document.querySelectorAll<HTMLElement>('.cal li[data-f]')];
+  const botones = [...document.querySelectorAll<HTMLButtonElement>('[data-cal-filtro] button')];
+  function filtrar(z: string) {
+    for (const li of items) li.hidden = li.dataset.f! < hoy || (z !== 'todo' && li.dataset.z !== z);
+    document.querySelectorAll<HTMLElement>('[data-cal-mes]').forEach((s) => (s.hidden = !s.querySelector('li:not([hidden])')));
+    botones.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.z === z)));
+  }
+  botones.forEach((b) => b.addEventListener('click', () => filtrar(b.dataset.z!)));
+  filtrar('todo');
+</script>
