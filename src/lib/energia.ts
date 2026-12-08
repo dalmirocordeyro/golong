@@ -2,12 +2,16 @@
 // - Hierro, carbón y gas natural licuado de Asia: precios mensuales del FMI, publicados en FRED.
 // - Combustibles en Argentina: precios que las estaciones informan a la Secretaría de Energía
 //   (Resolución 314/2016). Se toma la mediana de los precios informados en los últimos 45 días.
+//   El servidor de Energía no atiende conexiones desde fuera del país, así que el archivo se pide
+//   primero al Worker del sitio (/api/surtidor, ver worker/index.js) y, si no responde, directo.
 // Se descargan una vez por día y se reusan de .cache si la fuente no responde.
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fetchJSON, fetchText } from './upstream';
 import { addDays, lastBefore } from './series';
 import { conCacheDiaria, type Indicador } from './indicadores';
 import type { Point } from './types';
+import { SITE } from '../site.config';
 
 const DIR = process.env.MOCK_UPSTREAM ? '.cache/yahoo-mock/ind' : '.cache/yahoo/ind';
 const DESDE = '2016-01-01';
@@ -107,14 +111,42 @@ const mediana = (a: number[]) => {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 };
 
-async function descargarSurtidor(): Promise<Surtidor> {
+async function bajarDirecto(): Promise<string> {
   const pkg = await fetchJSON<{ result: { resources: { name: string; url: string }[] } }>(
     'https://datos.energia.gob.ar/api/3/action/package_show?id=precios-en-surtidor',
-    { timeoutMs: 20000, retries: 1 },
+    { timeoutMs: 15000, retries: 0 },
   );
   const rec = pkg.result.resources.find((r) => /314/.test(r.name) && !/hist/i.test(r.name));
   if (!rec) throw new Error('Energía: no encontré el archivo de precios vigentes');
-  const texto = await fetchText(rec.url, { timeoutMs: 90000, retries: 1 });
+  return fetchText(rec.url, { timeoutMs: 90000, retries: 0 });
+}
+
+async function bajarCsv(): Promise<string> {
+  try {
+    const t = await fetchText(`${SITE.url}/api/surtidor`, { timeoutMs: 90000, retries: 1 });
+    if (!t.startsWith('indice_tiempo')) throw new Error('respuesta inesperada');
+    return t;
+  } catch (e) {
+    console.warn(`[energia] surtidor por el Worker: ${(e as Error).message}; pruebo directo.`);
+    return bajarDirecto();
+  }
+}
+
+/** Si la descarga falló hace poco, no se reintenta en cada actualización del sitio. */
+const FALLO = join(DIR, 'surtidor-fallo.txt');
+async function surtidorConPausa(): Promise<Surtidor> {
+  const ultimo = Date.parse(await readFile(FALLO, 'utf8').catch(() => ''));
+  if (Date.now() - ultimo < 3 * 3600e3) throw new Error('falló hace menos de 3 horas; no reintento todavía');
+  try {
+    return await descargarSurtidor();
+  } catch (e) {
+    await writeFile(FALLO, new Date().toISOString()).catch(() => {});
+    throw e;
+  }
+}
+
+async function descargarSurtidor(): Promise<Surtidor> {
+  const texto = await bajarCsv();
   const lineas = texto.split(/\r?\n/);
   const h = partir(lineas[0]);
   const col = (n: string) => {
@@ -180,7 +212,7 @@ export function getEnergia(): Promise<DatosEnergia> {
     await mkdir(DIR, { recursive: true });
     const [series, surtidor] = await Promise.all([
       Promise.all(MENSUALES.map((d) => conCacheDiaria(`fred-${d.serie}`, 20, () => fred(d.serie)))),
-      conCacheDiaria('surtidor', 20, descargarSurtidor),
+      conCacheDiaria('surtidor', 20, surtidorConPausa),
     ]);
     const mensuales = MENSUALES.flatMap((d, i) => (series[i]?.length ? [mensual(d, series[i]!)] : []));
     console.log(`[energia] mensuales: ${mensuales.map((m) => m.id).join(', ') || 'ninguno'} · surtidor: ${surtidor ? `${surtidor.filas.length} filas al ${surtidor.hasta}` : 'no'}`);
