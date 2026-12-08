@@ -1,0 +1,138 @@
+---
+import Base from '../layouts/Base.astro';
+import DataTable, { type Column } from '../components/DataTable.astro';
+import AdSlot from '../components/AdSlot.astro';
+import Updated from '../components/Updated.astro';
+import { getSiteData } from '../lib/data';
+import { compact, num, price } from '../lib/format';
+import { deltaHtml, escapeHtml } from '../lib/html';
+import { curvaSvg, diasHasta, liquidacion, rendLetra } from '../lib/bonos-calc';
+import { clasePesos, nombrePesos, vtoPesos } from '../lib/pesos';
+import type { Letra, Quote } from '../lib/types';
+
+const data = await getSiteData();
+const liq = liquidacion();
+const mayorista = data.dollars.mayorista.venta;
+const pesos = data.pesos ?? [];
+const fPct = (v: number | null | undefined, d = 2) => (v == null || !Number.isFinite(v) ? '—' : `${num(v * 100, d)}%`);
+const fFecha = (f: string | null) => (f ? `${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(2, 4)}` : '—');
+const celda = (t: string, k: string, txt: string) => `<span data-letra="${t}" data-k="${k}">${txt}</span>`;
+const sym = (t: string, sub: string) => `<span class="sym">${escapeHtml(t)}<small>${escapeHtml(sub)}</small></span>`;
+
+// Tasa fija
+const rl = Object.fromEntries(data.letras.map((l) => [l.ticker, rendLetra(l.pagoFinal, l.price, l.vencimiento, liq)]));
+const colsFija: Column<Letra>[] = [
+  { key: 'sym', label: 'Letra', v: (r) => r.ticker, html: (r) => sym(r.ticker, r.tipo) },
+  { key: 'vto', label: 'Vencimiento', v: (r) => r.vencimiento, html: (r) => fFecha(r.vencimiento) },
+  { key: 'dias', label: 'Días', v: (r) => rl[r.ticker]?.dias ?? null, html: (r) => celda(r.ticker, 'dias', String(rl[r.ticker]?.dias ?? '—')) },
+  { key: 'precio', label: 'Precio', v: (r) => r.price, html: (r) => `$${price(r.price)}`, m: (r) => `${r.ticker}:c`, mf: 'ars' },
+  { key: 'pct', label: 'Var.', v: (r) => r.pct, html: (r) => deltaHtml(r.pct, { plain: true }), m: (r) => `${r.ticker}:pct`, mf: 'pct' },
+  { key: 'tna', label: 'TNA', v: (r) => rl[r.ticker]?.tna ?? null, html: (r) => celda(r.ticker, 'tna', fPct(rl[r.ticker]?.tna)) },
+  { key: 'tem', label: 'TEM', v: (r) => rl[r.ticker]?.tem ?? null, html: (r) => celda(r.ticker, 'tem', fPct(rl[r.ticker]?.tem)) },
+  { key: 'tirea', label: 'TIREA', v: (r) => rl[r.ticker]?.tirea ?? null, html: (r) => celda(r.ticker, 'tirea', fPct(rl[r.ticker]?.tirea)) },
+  { key: 'final', label: 'Pago final', v: (r) => r.pagoFinal, html: (r) => `$${num(r.pagoFinal, 3)}`, opt: true },
+  { key: 'monto', label: 'Monto', v: (r) => r.monto, html: (r) => `$${compact(r.monto)}`, opt: true },
+];
+const curva = curvaSvg(
+  data.letras.flatMap((l) => {
+    const r = rl[l.ticker];
+    return r ? [{ x: r.dias, y: r.tem * 100, label: l.ticker, serie: (l.tipo === 'BONCAP' ? 2 : 1) as 1 | 2 }] : [];
+  }),
+  { xLabel: 'Días al vencimiento', yLabel: 'TEM', leyenda: ['LECAP', 'BONCAP'] },
+);
+
+// Dólar linked: pagan el dólar mayorista (Comunicación A 3500) por cada nominal.
+const dl = pesos.filter((q) => clasePesos(q.symbol) === 'dl').map((q) => ({ ...q, vto: vtoPesos(q.symbol) }));
+const rinde = (q: Quote, vto: string | null) => {
+  const d = vto ? diasHasta(vto, liq) : 0;
+  return vto && d > 0 && q.price > 0 && mayorista > 0 ? ((mayorista * 100) / q.price) ** (365 / d) - 1 : null;
+};
+type FilaDl = Quote & { vto: string | null };
+const colsDl: Column<FilaDl>[] = [
+  { key: 'sym', label: 'Título', v: (r) => r.symbol, html: (r) => sym(r.symbol, nombrePesos(r.symbol)) },
+  { key: 'vto', label: 'Vencimiento', v: (r) => r.vto, html: (r) => fFecha(r.vto) },
+  { key: 'precio', label: 'Precio', v: (r) => r.price, html: (r) => `$${price(r.price)}`, m: (r) => `${r.symbol}:c`, mf: 'ars' },
+  { key: 'pct', label: 'Var.', v: (r) => r.pct, html: (r) => deltaHtml(r.pct, { plain: true }), m: (r) => `${r.symbol}:pct`, mf: 'pct' },
+  { key: 'tc', label: 'Dólar implícito', v: (r) => r.price / 100, html: (r) => celda(r.symbol, 'tc', `$${price(r.price / 100)}`) },
+  { key: 'rinde', label: 'Rinde en US$', v: (r) => rinde(r, r.vto), html: (r) => celda(r.symbol, 'rinde', fPct(rinde(r, r.vto))) },
+  { key: 'monto', label: 'Monto', v: (r) => r.monto, html: (r) => `$${compact(r.monto)}`, opt: true },
+];
+
+// CER y TAMAR: precio y variación
+type FilaP = Quote & { vto: string | null };
+const filas = (c: 'cer' | 'tamar'): FilaP[] => pesos.filter((q) => clasePesos(q.symbol) === c).map((q) => ({ ...q, vto: vtoPesos(q.symbol) }));
+const cer = filas('cer');
+const tamar = filas('tamar');
+const colsP: Column<FilaP>[] = [
+  { key: 'sym', label: 'Título', v: (r) => r.symbol, html: (r) => sym(r.symbol, nombrePesos(r.symbol)) },
+  { key: 'vto', label: 'Vencimiento', v: (r) => r.vto, html: (r) => fFecha(r.vto) },
+  { key: 'precio', label: 'Precio', v: (r) => r.price, html: (r) => `$${price(r.price)}`, m: (r) => `${r.symbol}:c`, mf: 'ars' },
+  { key: 'pct', label: 'Var.', v: (r) => r.pct, html: (r) => deltaHtml(r.pct, { plain: true }), m: (r) => `${r.symbol}:pct`, mf: 'pct' },
+  { key: 'monto', label: 'Monto', v: (r) => r.monto, html: (r) => `$${compact(r.monto)}`, m: (r) => `${r.symbol}:monto100`, mf: 'ars-c' },
+];
+
+const rowKeyL = (r: Letra) => r.ticker;
+const rowKeyQ = (r: Quote) => r.symbol;
+const graficos = Object.fromEntries(
+  [...data.letras.map((l) => l.ticker), ...pesos.map((q) => q.symbol)].map((t) => [t, { titulo: t, nota: 'Precio en pesos cada 100 nominales. Cierre diario.', especie: t, formato: 'ars' }]),
+);
+const vivo = {
+  liq,
+  mayorista,
+  letras: Object.fromEntries(data.letras.map((l) => [l.ticker, [l.pagoFinal, l.vencimiento, l.tipo]])),
+  dl: Object.fromEntries(dl.map((q) => [q.symbol, q.vto])),
+};
+const json = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c');
+---
+<Base title="Letras del Tesoro hoy: LECAP, BONCAP, CER y dólar linked" description="LECAP y BONCAP con TNA, TEM y TIREA, curva de tasa fija, letras y bonos dólar linked, bonos CER y TAMAR. Precios que se actualizan solos." crumbs={[{ label: 'Letras y tasa fija', href: '/letras' }]}>
+  <section class="page-head">
+    <h1>Letras y bonos en pesos</h1>
+    <p class="lead">Tasa fija (LECAP y BONCAP), dólar linked, CER y TAMAR. Precios cada 100 nominales, con demora.</p>
+    <div class="status-line">
+      <span class="pill" data-market-status data-state="closed"><span class="dot"></span><span class="lbl">Mercado</span></span>
+      <Updated iso={data.generatedAt} live="mercado" />
+    </div>
+  </section>
+
+  {data.letras.length > 0 && (
+    <section class="section card" aria-labelledby="fija-title">
+      <div class="section-head"><div><h2 id="fija-title">Tasa fija: LECAP y BONCAP</h2><p>Capitalizan todo al vencimiento. Tocá una letra para ver su gráfico.</p></div></div>
+      <DataTable rows={data.letras} columns={colsFija} caption="LECAP y BONCAP" sortKey="vto" sortDir="ascending" mercado="arg_notes,arg_bonds" rowKey={rowKeyL} note="Tasas con liquidación a 24 horas. TNA: rendimiento directo × 365 ÷ días. TEM y TIREA: capitalizando. Pago final cada 100 nominales." />
+      {curva && <div class="curva" data-curva-letras set:html={curva} />}
+    </section>
+  )}
+
+  {dl.length > 0 && (
+    <section class="section card" aria-labelledby="dl-title">
+      <div class="section-head"><div><h2 id="dl-title">Dólar linked</h2><p>Pagan al vencimiento el dólar mayorista (Comunicación A 3500) por cada nominal.</p></div></div>
+      <DataTable rows={dl} columns={colsDl} caption="Letras y bonos dólar linked" sortKey="vto" sortDir="ascending" mercado="arg_notes,arg_bonds" rowKey={rowKeyQ} note={`Dólar implícito: precio ÷ 100. Rinde en US$: tasa anual si el mayorista no se mueve de $${price(mayorista)}.`} />
+    </section>
+  )}
+
+  <AdSlot slot="inline" />
+
+  {cer.length > 0 && (
+    <section class="section card" aria-labelledby="cer-title">
+      <div class="section-head"><div><h2 id="cer-title">Ajustados por CER</h2><p>El capital se ajusta por inflación.</p></div></div>
+      <DataTable rows={cer} columns={colsP} caption="Letras y bonos CER" sortKey="vto" sortDir="ascending" mercado="arg_notes,arg_bonds" rowKey={rowKeyQ} />
+    </section>
+  )}
+
+  {tamar.length > 0 && (
+    <section class="section card" aria-labelledby="tamar-title">
+      <div class="section-head"><div><h2 id="tamar-title">TAMAR y duales</h2><p>Pagan según la tasa TAMAR de bancos grandes.</p></div></div>
+      <DataTable rows={tamar} columns={colsP} caption="Letras y bonos TAMAR" sortKey="vto" sortDir="ascending" mercado="arg_notes,arg_bonds" rowKey={rowKeyQ} />
+    </section>
+  )}
+
+  <script id="letras-graficos" type="application/json" set:html={json(graficos)} />
+  <script id="letras-vivo" type="application/json" set:html={json(vivo)} />
+</Base>
+
+<script>
+  import { graficosEnFilas } from '../scripts/graficos-filas';
+  import '../scripts/letras-vivo';
+  const el = document.getElementById('letras-graficos');
+  const index = el ? JSON.parse(el.textContent || '{}') : {};
+  document.querySelectorAll<HTMLTableElement>('table[data-sortable]').forEach((t) => graficosEnFilas(t, index));
+</script>

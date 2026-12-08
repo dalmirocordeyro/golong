@@ -43,6 +43,7 @@ export const MENU: GrupoMenu[] = [
     label: 'Bonos y tasas',
     items: [
       { href: '/bonos', label: 'Bonos' },
+      { href: '/letras', label: 'Letras y tasa fija' },
       { href: '/cauciones', label: 'Cauciones' },
       { href: '/riesgo-pais', label: 'Riesgo país' },
     ],

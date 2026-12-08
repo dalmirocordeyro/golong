@@ -9,6 +9,7 @@ import { getSiteData } from '../lib/data';
 import { compact, num, price } from '../lib/format';
 import { deltaHtml, escapeHtml } from '../lib/html';
 import { BOND_NAMES } from '../lib/sources';
+import { curvaSvg, liquidacion, metricas, type Metricas } from '../lib/bonos-calc';
 import type { Bond, Quote } from '../lib/types';
 
 const data = await getSiteData();
@@ -20,15 +21,30 @@ const graficos = Object.fromEntries([
   ...data.bondsPesos.map((b) => [b.symbol, { titulo: `${b.symbol}${BOND_NAMES[b.symbol] ? ` · ${BOND_NAMES[b.symbol]}` : ''}`, nota: 'Precio en pesos cada 100 nominales. Cierre diario.', especie: b.symbol, formato: 'ars' }]),
 ]);
 const rowKey = (r: Quote) => r.symbol;
+// TIR, duration, paridad y próximo pago con el precio en dólares (especie D)
+const liq = liquidacion();
+const met: Record<string, Metricas | null> = Object.fromEntries(data.bonds.map((b) => [b.symbol, b.priceUsd ? metricas(b.symbol, b.priceUsd, liq) : null]));
+const fPct = (v: number | null | undefined, d = 1) => (v == null ? '—' : `${num(v * 100, d)}%`);
+const fFecha = (f: string) => `${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(2, 4)}`;
+const celda = (sym: string, k: string, txt: string) => `<span data-bono="${sym}" data-k="${k}">${txt}</span>`;
+const puntos = data.bonds.flatMap((b) => {
+  const x = met[b.symbol];
+  return x ? [{ x: x.md, y: x.tir * 100, label: b.symbol, serie: (b.ley === 'NY' ? 2 : 1) as 1 | 2 }] : [];
+});
+const curva = curvaSvg(puntos, { xLabel: 'Duration modificada (años)', yLabel: 'TIR', leyenda: ['Ley local', 'Ley NY'] });
 const gd30 = data.bonds.find((b) => b.symbol === 'GD30');
 
 const colsUsd: Column<Bond>[] = [
   { key: 'sym', label: 'Bono', v: (r) => r.symbol, html: (r) => `<span class="sym">${escapeHtml(r.symbol)}<small>${escapeHtml(r.nombre)} · Ley ${r.ley === 'NY' ? 'NY' : 'local'}</small></span>` },
   { key: 'usd', label: 'Precio US$', v: (r) => r.priceUsd, html: (r) => (r.priceUsd ? `US$${price(r.priceUsd)}` : '—'), m: (r) => `${r.symbol}D:c`, mf: 'usd' },
   { key: 'pctusd', label: 'Var. US$', v: (r) => r.pctUsd, html: (r) => deltaHtml(r.pctUsd, { plain: true }), m: (r) => `${r.symbol}D:pct`, mf: 'pct' },
-  { key: 'ars', label: 'Precio $', v: (r) => r.price, html: (r) => `$${price(r.price)}`, m: (r) => `${r.symbol}:c`, mf: 'ars' },
+  { key: 'tir', label: 'TIR', v: (r) => met[r.symbol]?.tir ?? null, html: (r) => celda(r.symbol, 'tir', fPct(met[r.symbol]?.tir)) },
+  { key: 'md', label: 'Duration', v: (r) => met[r.symbol]?.md ?? null, html: (r) => celda(r.symbol, 'md', met[r.symbol] ? num(met[r.symbol]!.md, 2) : '—') },
+  { key: 'paridad', label: 'Paridad', v: (r) => met[r.symbol]?.paridad ?? null, html: (r) => celda(r.symbol, 'paridad', fPct(met[r.symbol]?.paridad)) },
+  { key: 'prox', label: 'Próximo pago', v: (r) => met[r.symbol]?.prox?.fecha ?? null, html: (r) => { const p = met[r.symbol]?.prox; return p ? `${fFecha(p.fecha)}<small class="muted"> · US$${num(p.monto, 2)}</small>` : '—'; } },
+  { key: 'ars', label: 'Precio $', v: (r) => r.price, html: (r) => `$${price(r.price)}`, opt: true, m: (r) => `${r.symbol}:c`, mf: 'ars' },
   { key: 'pct', label: 'Var. $', v: (r) => r.pct, html: (r) => deltaHtml(r.pct, { plain: true }), opt: true, m: (r) => `${r.symbol}:pct`, mf: 'pct' },
-  { key: 'mep', label: 'MEP implícito', v: (r) => r.mep, html: (r) => (r.mep ? `$${price(r.mep)}` : '—'), m: (r) => `${r.symbol}:mep`, mf: 'ars' },
+  { key: 'mep', label: 'MEP implícito', v: (r) => r.mep, html: (r) => (r.mep ? `$${price(r.mep)}` : '—'), opt: true, m: (r) => `${r.symbol}:mep`, mf: 'ars' },
   { key: 'monto', label: 'Monto $', v: (r) => r.monto, html: (r) => `$${compact(r.monto)}`, opt: true, m: (r) => `${r.symbol}:monto100`, mf: 'ars-c' },
 ];
 const colsPesos: Column<Quote>[] = [
@@ -57,19 +73,27 @@ const colsPesos: Column<Quote>[] = [
 
   <section class="section card" aria-labelledby="usd-title">
     <div class="section-head"><div><h2 id="usd-title">Soberanos en dólares</h2><p>Tocá un bono para ver su gráfico.</p></div></div>
-    <DataTable rows={data.bonds} columns={colsUsd} caption="Bonos soberanos en dólares" mercado="arg_bonds" rowKey={rowKey} note="Precio en dólares: especie D (MEP). MEP implícito = precio en pesos ÷ precio en dólares." />
+    <DataTable rows={data.bonds} columns={colsUsd} caption="Bonos soberanos en dólares" mercado="arg_bonds" rowKey={rowKey} note="Precio en dólares: especie D (MEP), cada 100 nominales. TIR anual efectiva y duration modificada con liquidación a 24 horas. Paridad: precio con intereses corridos ÷ valor técnico. Próximo pago: interés más amortización cada 100 nominales. MEP implícito: precio en pesos ÷ precio en dólares." />
   </section>
+
+  {curva && (
+    <section class="section card" aria-labelledby="curva-title">
+      <div class="section-head"><div><h2 id="curva-title">Curva de rendimientos</h2><p>TIR de cada bono según su duration.</p></div></div>
+      <div class="curva" data-curva-bonos set:html={curva} />
+    </section>
+  )}
 
   <AdSlot slot="inline" />
 
   {data.bondsPesos.length > 0 && (
     <section class="section card" aria-labelledby="ars-title">
-      <div class="section-head"><div><h2 id="ars-title">Títulos en pesos</h2><p>Bonos ajustados por CER, Boncaps y otros. Tocá un título para ver su gráfico.</p></div></div>
+      <div class="section-head"><div><h2 id="ars-title">Títulos en pesos</h2><p>Bonos ajustados por CER, Boncaps y otros. Tocá un título para ver su gráfico. Las tasas de cada letra están en <a href="/letras">Letras y tasa fija</a>.</p></div></div>
       <DataTable rows={data.bondsPesos} columns={colsPesos} caption="Títulos públicos en pesos" sortKey="monto" mercado="arg_bonds" rowKey={rowKey} />
     </section>
   )}
 
   <script id="bonos-graficos" type="application/json" set:html={JSON.stringify(graficos).replace(/</g, '\\u003c')} />
+  <script id="bonos-ley" type="application/json" set:html={JSON.stringify(Object.fromEntries(data.bonds.map((b) => [b.symbol, b.ley])))} />
 </Base>
 
 <script>
@@ -77,4 +101,5 @@ const colsPesos: Column<Quote>[] = [
   const el = document.getElementById('bonos-graficos');
   const index = el ? JSON.parse(el.textContent || '{}') : {};
   document.querySelectorAll<HTMLTableElement>('table[data-sortable]').forEach((t) => graficosEnFilas(t, index));
+  import '../scripts/bonos-vivo';
 </script>

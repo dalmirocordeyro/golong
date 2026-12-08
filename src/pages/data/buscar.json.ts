@@ -7,6 +7,7 @@ import { VARIABLES_BCRA } from '../../lib/bcra-fmt';
 import { MENU } from '../../lib/menu';
 import { STOCK_NAMES, ADR_NAMES, ETF_INFO, CEDEAR_NAMES } from '../../content/names';
 import { BOND_NAMES } from '../../lib/sources';
+import { nombrePesos } from '../../lib/pesos';
 
 type Entrada = [string, string, string, string];
 
@@ -39,6 +40,8 @@ export async function GET() {
   for (const b of data.bondsPesos) sumar([b.symbol, BOND_NAMES[b.symbol] ?? '', 'Bono en pesos', `/bonos#${b.symbol}`]);
   for (const c of data.cedears) sumar([c.symbol, ETF_INFO[c.symbol]?.[0] ?? CEDEAR_NAMES[c.symbol] ?? '', 'CEDEAR', `/cedears#${c.symbol}`]);
   for (const a of data.adrs) sumar([a.symbol, ADR_NAMES[a.symbol] ?? '', 'ADR', `/adrs#${a.symbol}`]);
+  for (const l of data.letras) sumar([l.ticker, l.tipo, 'Letra', `/letras#${l.ticker}`]);
+  for (const q of data.pesos ?? []) sumar([q.symbol, nombrePesos(q.symbol), 'Título en pesos', `/letras#${q.symbol}`]);
 
   const { items } = await getIndicadores();
   for (const i of items) {
