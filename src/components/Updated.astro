@@ -1,7 +1,7 @@
 ---
-// Fecha absoluta en el HTML; el navegador la convierte en "hace X min" (el HTML se genera antes de que lo veas).
+// Hora de actualización. El navegador la reescribe en el formato del sitio: "08:42", "ayer 18:05" o "vie 04/12 15:55".
 import { shortDateTime } from '../lib/format';
 interface Props { iso: string; prefix?: string; live?: string }
-const { iso, prefix = '', live } = Astro.props;
+const { iso, prefix = 'Actualizado ', live } = Astro.props;
 ---
 <span class="updated">{prefix}<time datetime={iso} data-rel data-live={live} title={shortDateTime(iso)}>{shortDateTime(iso)}</time></span>

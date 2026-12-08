@@ -28,7 +28,7 @@ const spark = renderSparkline(lastDays(d.history, 30), 300, 44, 1);
   </div>
   <div class="spark-box" set:html={spark} aria-hidden="true" title="Últimos 30 días" />
   <div class="foot">
-    <Updated iso={d.fecha} prefix="Actualizado " live={`d:${d.slug}:time`} />
+    <Updated iso={d.fecha} live={`d:${d.slug}:time`} />
     {link && <a class="nowrap" href={`/dolar/${d.slug}`} style="font-size:.84rem;font-weight:600">Ver historial →</a>}
   </div>
 </article>
