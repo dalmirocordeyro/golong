@@ -1,0 +1,85 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getSiteData } from '../../lib/data';
+import { monthYear, num, pct } from '../../lib/format';
+
+const data = await getSiteData();
+// Inflación mensual del INDEC (% por mes). El cálculo se hace en el navegador.
+const mensual = data.inflacion.mensual.filter(([, v]) => Number.isFinite(v));
+const meses = mensual.map(([f]) => f.slice(0, 7));
+const ultimo = meses[meses.length - 1];
+const desdeDef = meses[Math.max(0, meses.length - 12)];
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const etiqueta = (m: string) => `${MESES[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
+const acumulada = (desde: string, hasta: string) =>
+  mensual.filter(([f]) => f.slice(0, 7) >= desde && f.slice(0, 7) <= hasta).reduce((a, [, v]) => a * (1 + v / 100), 1) - 1;
+const resumen = [
+  { label: 'Últimos 12 meses', desde: desdeDef },
+  { label: `En ${ultimo.slice(0, 4)}`, desde: `${ultimo.slice(0, 4)}-01` },
+  { label: 'Últimos 24 meses', desde: meses[Math.max(0, meses.length - 24)] },
+  { label: 'Últimos 5 años', desde: meses[Math.max(0, meses.length - 60)] },
+].map((r) => ({ ...r, v: acumulada(r.desde, ultimo) }));
+const json = JSON.stringify(mensual.map(([f, v]) => [f.slice(0, 7), v]));
+---
+<Base title="Calculadora de inflación: actualizá un monto por IPC" description="Actualizá cualquier monto en pesos por la inflación del INDEC entre dos meses: cuánto valen hoy tus pesos de antes, inflación acumulada y cuántas veces subieron los precios." crumbs={[{ label: 'Calculadora de inflación', href: '/herramientas/calculadora-inflacion' }]}>
+  <section class="page-head">
+    <h1>Calculadora de inflación</h1>
+    <p class="lead">Actualizá un monto en pesos por la inflación del INDEC (IPC) entre dos meses. Último dato: {monthYear(mensual[mensual.length - 1][0], true)}.</p>
+  </section>
+
+  <section class="section card" data-calc-inf>
+    <form class="form-fila">
+      <label>Monto en pesos<input type="number" name="monto" value="100000" min="0" step="any" inputmode="decimal" /></label>
+      <label>Desde (inicio del mes)
+        <select name="desde">{meses.map((m) => <option value={m} selected={m === desdeDef}>{etiqueta(m)}</option>)}</select>
+      </label>
+      <label>Hasta (fin del mes)
+        <select name="hasta">{meses.map((m) => <option value={m} selected={m === ultimo}>{etiqueta(m)}</option>)}</select>
+      </label>
+    </form>
+    <div class="resultado" aria-live="polite">
+      <span class="big" data-r="monto">—</span>
+      <span class="muted" data-r="detalle"></span>
+    </div>
+  </section>
+
+  <section class="section card">
+    <h2 class="card-title">Inflación acumulada</h2>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <caption class="visually-hidden">Inflación acumulada por período</caption>
+        <thead><tr><th scope="col" style="text-align:left">Período</th><th scope="col">Desde</th><th scope="col">Inflación</th><th scope="col">Los precios se multiplicaron por</th></tr></thead>
+        <tbody>
+          {resumen.map((r) => (
+            <tr><th scope="row" style="text-align:left">{r.label}</th><td>{etiqueta(r.desde)}</td><td class="num">{pct(r.v * 100, 1, false)}</td><td class="num">{num(1 + r.v, 2)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="tbl-foot">Fuente: INDEC, índice de precios al consumidor (IPC), variación mensual.</p>
+  </section>
+
+  <script id="inf-mensual" type="application/json" set:html={json} />
+</Base>
+
+<script>
+  const datos: [string, number][] = JSON.parse(document.getElementById('inf-mensual')?.textContent || '[]');
+  const box = document.querySelector<HTMLElement>('[data-calc-inf]');
+  const f = box?.querySelector('form');
+  const fmt = (v: number, d = 2) => v.toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  function calcular() {
+    if (!f || !box) return;
+    const monto = Number((f.elements.namedItem('monto') as HTMLInputElement).value);
+    let desde = (f.elements.namedItem('desde') as HTMLSelectElement).value;
+    let hasta = (f.elements.namedItem('hasta') as HTMLSelectElement).value;
+    const invertido = desde > hasta;
+    if (invertido) [desde, hasta] = [hasta, desde];
+    const factor = datos.filter(([m]) => m >= desde && m <= hasta).reduce((a, [, v]) => a * (1 + v / 100), 1);
+    const res = invertido ? monto / factor : monto * factor;
+    box.querySelector('[data-r="monto"]')!.textContent = Number.isFinite(res) ? `$${fmt(res)}` : '—';
+    box.querySelector('[data-r="detalle"]')!.textContent = `Inflación acumulada: ${fmt((factor - 1) * 100, 1)}% · los precios se multiplicaron por ${fmt(factor, 2)}`;
+  }
+  f?.addEventListener('input', calcular);
+  f?.addEventListener('submit', (e) => e.preventDefault());
+  calcular();
+</script>

@@ -8,6 +8,8 @@ import { MENU } from '../../lib/menu';
 import { STOCK_NAMES, ADR_NAMES, ETF_INFO, CEDEAR_NAMES } from '../../content/names';
 import { BOND_NAMES } from '../../lib/sources';
 import { nombrePesos } from '../../lib/pesos';
+import { emisorOn } from '../../content/ons';
+import { getMundo } from '../../lib/mundo';
 
 type Entrada = [string, string, string, string];
 
@@ -20,6 +22,10 @@ const PAGINA_GRUPO: Record<Grupo, string> = {
   chips: '/ram-chips',
   'chips-precios': '/ram-chips',
   agro: '/agro',
+  monedas: '/monedas',
+  bolsas: '/bolsas',
+  tasas: '/tasas',
+  energia: '/energia-mineria',
 };
 
 export async function GET() {
@@ -49,6 +55,9 @@ export async function GET() {
     if (u) sumar([i.nombre, i.detalle, 'Indicador', `${u}#${i.id}`]);
   }
   for (const v of VARIABLES_BCRA) sumar([v.nombre, v.detalle, 'BCRA', `/bcra#bcra-${v.id}`]);
+  for (const o of data.ons ?? []) sumar([o.symbol.replace(/D$/, ''), emisorOn(o.symbol), 'Obligación negociable', `/obligaciones-negociables#${o.symbol}`]);
+  const { monedas } = await getMundo();
+  for (const m of monedas) sumar([m.nombre, `${m.codigo} en pesos`, 'Moneda', `/monedas#${m.id}`]);
 
   return new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json; charset=utf-8' } });
 }

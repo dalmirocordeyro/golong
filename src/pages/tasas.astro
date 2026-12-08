@@ -1,0 +1,103 @@
+---
+import Base from '../layouts/Base.astro';
+import TablaInd from '../components/TablaInd.astro';
+import { getIndicadores } from '../lib/indicadores';
+import { getMundo } from '../lib/mundo';
+import { dmy, num, signedNum } from '../lib/format';
+
+const [{ items }, { bancos, tesoro }] = await Promise.all([getIndicadores(), getMundo()]);
+const vivo = ['tasa3m', 'tasa5', 'tasa10', 'tasa30'].map((id) => items.find((i) => i.id === id)).filter((i) => !!i);
+const meta = Object.fromEntries(vivo.map((i) => [i.id, { n: i.nombre, f: i.format, d: i.detalle, y: i.yahoo, k: i.factor ?? 1 }]));
+const fechaBis = bancos.reduce((a, b) => (b.fecha > a ? b.fecha : a), '');
+const fechaTesoro = tesoro.reduce((a, p) => (p.fecha > a ? p.fecha : a), '');
+const pp = (v: number) => `${signedNum(v, 2)} pp`;
+
+// Curva del Tesoro: hoy y hace un año, con los plazos a la misma distancia.
+const W = 680;
+const H = 280;
+const m = { l: 46, r: 16, t: 26, b: 34 };
+const valores = tesoro.flatMap((p) => [p.tasa, p.antes ?? p.tasa]);
+const paso = [0.25, 0.5, 1, 2, 5, 10, 20].find((x) => (Math.max(...valores, 0) - Math.min(...valores, 99)) / x <= 5) ?? 50;
+const yMin = Math.floor(Math.min(...valores, 99) / paso) * paso - paso / 2;
+const yMax = Math.ceil(Math.max(...valores, 0) / paso) * paso + paso / 2;
+const X = (i: number) => m.l + (i / Math.max(1, tesoro.length - 1)) * (W - m.l - m.r);
+const Y = (v: number) => H - m.b - ((v - yMin) / (yMax - yMin || 1)) * (H - m.t - m.b);
+const linea = (k: 'tasa' | 'antes') => tesoro.filter((p) => p[k] != null).map((p) => `${X(tesoro.indexOf(p)).toFixed(1)},${Y(p[k]!).toFixed(1)}`).join(' ');
+const ticks: number[] = [];
+for (let v = Math.ceil(yMin / paso) * paso; v <= yMax + 1e-9; v += paso) ticks.push(v);
+const d10 = tesoro.find((p) => p.anios === 10);
+const d2 = tesoro.find((p) => p.anios === 2);
+const pendiente = d10 && d2 ? d10.tasa - d2.tasa : null;
+---
+<Base title="Tasas de interés del mundo: bancos centrales y bonos del Tesoro de EE.UU." description="Tasas de referencia de la Reserva Federal, el Banco Central Europeo, Brasil, México, Chile y otros bancos centrales, y la curva de rendimientos del Tesoro de EE.UU. de 1 mes a 30 años." crumbs={[{ label: 'Tasas del mundo', href: '/tasas' }]}>
+  <section class="page-head">
+    <h1>Tasas del mundo</h1>
+    <p class="lead">Tasas de referencia de los bancos centrales y curva de rendimientos del Tesoro de EE.UU.</p>
+    <div class="status-line"><span data-ind-vivo hidden></span></div>
+  </section>
+
+  {bancos.length > 0 && (
+    <section class="section card" aria-labelledby="bc-title">
+      <h2 class="card-title" id="bc-title">Bancos centrales</h2>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <caption class="visually-hidden">Tasa de referencia de cada banco central</caption>
+          <thead><tr><th scope="col" style="text-align:left">País</th><th scope="col">Tasa</th><th scope="col">Último cambio</th><th scope="col" class="opt">Hace un año</th></tr></thead>
+          <tbody>
+            {bancos.map((b) => (
+              <tr>
+                <th scope="row" style="text-align:left"><b>{b.pais}</b><br /><span class="muted" style="font-size:.8rem;font-weight:400">{b.banco}</span></th>
+                <td class="num"><b>{num(b.tasa, 2)}%</b></td>
+                <td class="num">{b.cambio ? <>{dmy(b.cambio.fecha)} <span class="delta plain" data-dir={b.tasa > b.cambio.antes ? 'up' : 'down'}><span class="dv">{pp(b.tasa - b.cambio.antes)}</span></span></> : '—'}</td>
+                <td class="num opt">{b.haceUnAnio != null ? `${num(b.haceUnAnio, 2)}%` : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="tbl-foot">Fuente: Banco de Pagos Internacionales (BIS), datos al {dmy(fechaBis)}. En EE.UU., el punto medio del rango de la Reserva Federal.</p>
+    </section>
+  )}
+
+  {tesoro.length > 2 && (
+    <section class="section card" aria-labelledby="ust-title">
+      <h2 class="card-title" id="ust-title">Curva del Tesoro de EE.UU.</h2>
+      <p class="muted" style="font-size:.86rem;margin:2px 0 0">Rendimiento de cada plazo, hoy y hace un año.{pendiente != null && <> Diferencia entre 10 y 2 años: <b>{pp(pendiente)}</b>{pendiente < 0 ? ' (curva invertida)' : ''}.</>}</p>
+      <div class="curva">
+        <svg viewBox={`0 0 ${W} ${H}`} class="curva-svg" role="img" aria-label="Curva de rendimientos del Tesoro de EE.UU.">
+          {ticks.map((v) => <><line x1={m.l} x2={W - m.r} y1={Y(v)} y2={Y(v)} class="g" /><text x={m.l - 8} y={Y(v) + 4} text-anchor="end" class="tk">{num(v, 1)}%</text></>)}
+          {tesoro.map((p, i) => <text x={X(i)} y={H - m.b + 18} text-anchor="middle" class="tk">{p.nombre}</text>)}
+          <polyline points={linea('antes')} fill="none" stroke="var(--s2)" stroke-width="2" stroke-dasharray="5 4" />
+          <polyline points={linea('tasa')} fill="none" stroke="var(--s1)" stroke-width="2.5" />
+          {tesoro.map((p, i) => <circle cx={X(i)} cy={Y(p.tasa)} r="4" class="p s1"><title>{p.nombre}: {num(p.tasa, 2)}%</title></circle>)}
+          <circle cx={m.l + 6} cy="10" r="4.5" class="p s1" /><text x={m.l + 15} y="14" class="tk">Hoy</text>
+          <circle cx={m.l + 70} cy="10" r="4.5" class="p s2" /><text x={m.l + 79} y="14" class="tk">Hace un año</text>
+        </svg>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <caption class="visually-hidden">Rendimiento por plazo</caption>
+          <thead><tr><th scope="col" style="text-align:left">Plazo</th><th scope="col">Hoy</th><th scope="col">Hace un año</th><th scope="col">Diferencia</th></tr></thead>
+          <tbody>
+            {tesoro.map((p) => (
+              <tr>
+                <th scope="row" style="text-align:left">{p.nombre}</th>
+                <td class="num">{num(p.tasa, 2)}%</td>
+                <td class="num">{p.antes != null ? `${num(p.antes, 2)}%` : '—'}</td>
+                <td class="num">{p.antes != null ? pp(p.tasa - p.antes) : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="tbl-foot">Fuente: Reserva Federal de St. Louis (FRED), datos al {dmy(fechaTesoro)}.</p>
+    </section>
+  )}
+
+  <TablaInd titulo="Bonos del Tesoro en vivo" items={vivo} nota="Fuente: Yahoo Finance, con demora. Variaciones en puntos porcentuales." />
+  <script id="ind-meta" type="application/json" set:html={JSON.stringify(meta)} />
+</Base>
+
+<script>
+  import '../scripts/ind-pagina';
+</script>

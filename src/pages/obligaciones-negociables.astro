@@ -1,0 +1,40 @@
+---
+import Base from '../layouts/Base.astro';
+import DataTable, { type Column } from '../components/DataTable.astro';
+import AdSlot from '../components/AdSlot.astro';
+import Updated from '../components/Updated.astro';
+import { getSiteData } from '../lib/data';
+import { compact, price } from '../lib/format';
+import { deltaHtml, escapeHtml } from '../lib/html';
+import { emisorOn } from '../content/ons';
+import type { Quote } from '../lib/types';
+
+const data = await getSiteData();
+const ons = data.ons ?? [];
+const cols: Column<Quote>[] = [
+  { key: 'sym', label: 'ON', v: (r) => r.symbol, html: (r) => `<span class="sym">${escapeHtml(r.symbol.replace(/D$/, ''))}<small>${escapeHtml(emisorOn(r.symbol))}</small></span>` },
+  { key: 'precio', label: 'Precio US$', v: (r) => r.price, html: (r) => `US$${price(r.price)}`, m: (r) => `${r.symbol}:c`, mf: 'usd' },
+  { key: 'pct', label: 'Var.', v: (r) => r.pct, html: (r) => deltaHtml(r.pct, { plain: true }), m: (r) => `${r.symbol}:pct`, mf: 'pct' },
+  { key: 'compra', label: 'Compra', v: (r) => r.bid, html: (r) => (r.bid ? `US$${price(r.bid)}` : '—'), opt: true, m: (r) => `${r.symbol}:bid`, mf: 'usd' },
+  { key: 'venta', label: 'Venta', v: (r) => r.ask, html: (r) => (r.ask ? `US$${price(r.ask)}` : '—'), opt: true, m: (r) => `${r.symbol}:ask`, mf: 'usd' },
+  { key: 'monto', label: 'Monto', v: (r) => r.monto, html: (r) => `US$${compact(r.monto)}`, m: (r) => `${r.symbol}:monto100`, mf: 'usd-c' },
+];
+---
+<Base title="Obligaciones negociables hoy: ONs en dólares de YPF, Vista, Pampa y más" description="Precio de las obligaciones negociables (ONs) en dólares MEP que más se operan en BYMA: YPF, Vista, Pampa, TGS, Telecom, Pan American y otras, con variación y monto, actualizado solo." crumbs={[{ label: 'Obligaciones negociables', href: '/obligaciones-negociables' }]}>
+  <section class="page-head">
+    <h1>Obligaciones negociables</h1>
+    <p class="lead">Bonos de empresas en dólares: las {ons.length} más operadas del día. Precio en dólares MEP cada 100 nominales, con demora.</p>
+    <div class="status-line">
+      <span class="pill" data-market-status data-state="closed"><span class="dot"></span><span class="lbl">Mercado</span></span>
+      <Updated iso={data.generatedAt} live="mercado" />
+    </div>
+  </section>
+
+  <section class="section card">
+    {ons.length > 0
+      ? <DataTable rows={ons} columns={cols} caption="Obligaciones negociables en dólares" sortKey="monto" mercado="arg_corp" rowKey={(r: Quote) => r.symbol} note="Especie D (dólar MEP). Monto operado en dólares." />
+      : <p class="muted">La fuente no respondió. Se vuelve a consultar en unos minutos.</p>}
+  </section>
+
+  <AdSlot slot="inline" />
+</Base>

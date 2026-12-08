@@ -1,0 +1,35 @@
+---
+import Base from '../layouts/Base.astro';
+import TablaInd from '../components/TablaInd.astro';
+import Comparar from '../components/Comparar.astro';
+import { getIndicadores } from '../lib/indicadores';
+import { dmy } from '../lib/format';
+
+const { items } = await getIndicadores();
+const por = (ids: string[]) => ids.map((id) => items.find((i) => i.id === id)).filter((i) => !!i);
+const energia = por(['brent', 'wti', 'gas-hh', 'ttf']);
+const metales = por(['oro', 'plata', 'cobre', 'platino']);
+const transicion = por(['litio', 'uranio']);
+const vacaMuerta = por(['ypf-adr', 'vista-adr', 'pampa-adr']);
+const todas = [...energia, ...metales, ...transicion, ...vacaMuerta];
+const meta = Object.fromEntries(todas.map((i) => [i.id, { n: i.nombre, f: i.format, d: i.detalle, y: i.yahoo, k: i.factor ?? 1 }]));
+const fecha = todas.reduce((a, i) => (i.fecha > a ? i.fecha : a), '');
+---
+<Base title="Energía y minería hoy: petróleo, gas, oro, cobre, litio y uranio" description="Precio del petróleo Brent y WTI, gas natural, oro, plata, cobre, platino, litio y uranio, y las petroleras de Vaca Muerta en Wall Street, con gráficos y variación en el año." crumbs={[{ label: 'Energía y minería', href: '/energia-mineria' }]}>
+  <section class="page-head">
+    <h1>&#x26CF;&#xFE0F; Energía y minería</h1>
+    <p class="lead">Petróleo, gas, metales, litio y uranio, y las petroleras de Vaca Muerta en Wall Street. Tocá una fila para ver su gráfico.{fecha && <> Último dato: {dmy(fecha)}.</>}</p>
+    <div class="status-line"><span data-ind-vivo hidden></span></div>
+  </section>
+  <TablaInd titulo="Petróleo y gas" items={energia} anio />
+  <TablaInd titulo="Metales" items={metales} anio />
+  <TablaInd titulo="Litio y uranio" items={transicion} anio nota="No hay un precio público y gratuito del litio ni del uranio: se siguen con fondos (ETF) de las empresas del sector." />
+  <TablaInd titulo="Vaca Muerta en Wall Street" items={vacaMuerta} anio />
+  <Comparar items={todas} elegidos={['brent', 'cobre', 'litio']} />
+  <p class="tbl-foot">Fuente: Yahoo Finance, con demora.</p>
+  <script id="ind-meta" type="application/json" set:html={JSON.stringify(meta)} />
+</Base>
+
+<script>
+  import '../scripts/ind-pagina';
+</script>

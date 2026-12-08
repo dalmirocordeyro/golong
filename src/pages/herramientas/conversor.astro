@@ -1,0 +1,89 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getSiteData } from '../../lib/data';
+import { getMundo } from '../../lib/mundo';
+import { dmy } from '../../lib/format';
+import { DOLLARS } from '../../lib/dollars';
+
+const [data, { monedas }] = await Promise.all([getSiteData(), getMundo()]);
+// Cada moneda: cuántos pesos pagás al comprar (venta) y cuántos te dan al vender (compra).
+const filas = [
+  ...DOLLARS.map((d) => {
+    const x = data.dollars[d.slug];
+    return { id: `d:${d.slug}`, nombre: x.nombre, simbolo: 'US$', venta: x.venta, compra: x.compra ?? x.venta };
+  }),
+  ...monedas.map((m) => ({ id: `m:${m.codigo}`, nombre: `${m.nombre} (BCRA)`, simbolo: m.codigo, venta: m.ultimo, compra: m.ultimo })),
+];
+const fechaBcra = monedas[0]?.fecha;
+---
+<Base title="Conversor de monedas: pesos a dólar blue, oficial, MEP, euro y real" description="Pasá pesos a dólares (blue, oficial, MEP, CCL, tarjeta, cripto y mayorista), euros, reales y otras monedas, o al revés, con la cotización del momento." crumbs={[{ label: 'Conversor de monedas', href: '/herramientas/conversor' }]}>
+  <section class="page-head">
+    <h1>Conversor de monedas</h1>
+    <p class="lead">Pasá pesos a cada tipo de dólar y a otras monedas, o al revés. Los dólares se actualizan solos.</p>
+  </section>
+
+  <section class="section card" data-conversor>
+    <form class="form-fila">
+      <label>Monto<input type="number" name="monto" value="100000" min="0" step="any" inputmode="decimal" /></label>
+      <label>Qué tenés
+        <select name="sentido">
+          <option value="pesos" selected>Pesos: ¿cuánto compro?</option>
+          <option value="moneda">Moneda extranjera: ¿cuántos pesos me dan?</option>
+        </select>
+      </label>
+    </form>
+    <div class="tbl-wrap" style="margin-top:14px">
+      <table class="tbl">
+        <caption class="visually-hidden">Conversión a cada moneda</caption>
+        <thead><tr><th scope="col" style="text-align:left">Moneda</th><th scope="col">Cotización usada</th><th scope="col">Resultado</th></tr></thead>
+        <tbody>
+          {filas.map((f) => (
+            <tr data-conv={f.id} data-venta={f.venta} data-compra={f.compra} data-simbolo={f.simbolo}>
+              <th scope="row" style="text-align:left">{f.nombre}</th>
+              <td class="num" data-c>—</td>
+              <td class="num" data-r><b>—</b></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="tbl-foot">Pesos → moneda: con el precio de venta (lo que pagás). Moneda → pesos: con el de compra (lo que te dan). Otras monedas: cotización de referencia del BCRA{fechaBcra ? ` del ${dmy(fechaBcra)}` : ''}, sin compra ni venta.</p>
+  </section>
+</Base>
+
+<script>
+  const box = document.querySelector<HTMLElement>('[data-conversor]');
+  const f = box?.querySelector('form');
+  const fmt = (v: number, d = 2) => v.toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  function calcular() {
+    if (!f || !box) return;
+    const monto = Number((f.elements.namedItem('monto') as HTMLInputElement).value) || 0;
+    const aPesos = (f.elements.namedItem('sentido') as HTMLSelectElement).value === 'moneda';
+    box.querySelectorAll<HTMLTableRowElement>('tr[data-conv]').forEach((tr) => {
+      const venta = Number(tr.dataset.venta);
+      const compra = Number(tr.dataset.compra);
+      const sim = tr.dataset.simbolo || '';
+      const tasa = aPesos ? compra : venta;
+      const res = aPesos ? monto * tasa : tasa > 0 ? monto / tasa : NaN;
+      tr.querySelector('[data-c]')!.textContent = tasa > 0 ? `$${fmt(tasa, tasa < 10 ? 4 : 2)}` : '—';
+      tr.querySelector('[data-r] b')!.textContent = Number.isFinite(res) ? (aPesos ? `$${fmt(res)}` : `${sim} ${fmt(res)}`) : '—';
+    });
+  }
+  f?.addEventListener('input', calcular);
+  f?.addEventListener('submit', (e) => e.preventDefault());
+  calcular();
+  // Dólares al momento (misma fuente que el resto del sitio)
+  fetch('https://dolarapi.com/v1/dolares', { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : []))
+    .then((lista: { casa: string; compra: number | null; venta: number | null }[]) => {
+      const casa: Record<string, string> = { blue: 'blue', oficial: 'oficial', bolsa: 'mep', contadoconliqui: 'ccl', tarjeta: 'tarjeta', cripto: 'cripto', mayorista: 'mayorista' };
+      for (const d of lista) {
+        const tr = box?.querySelector<HTMLTableRowElement>(`tr[data-conv="d:${casa[d.casa] ?? d.casa}"]`);
+        if (!tr || !d.venta) continue;
+        tr.dataset.venta = String(d.venta);
+        tr.dataset.compra = String(d.compra || d.venta);
+      }
+      calcular();
+    })
+    .catch(() => {});
+</script>

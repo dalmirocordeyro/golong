@@ -1,0 +1,73 @@
+---
+import Base from '../layouts/Base.astro';
+import TablaInd, { type FilaInd } from '../components/TablaInd.astro';
+import Comparar from '../components/Comparar.astro';
+import { getIndicadores } from '../lib/indicadores';
+import { getMundo } from '../lib/mundo';
+import { getSiteData } from '../lib/data';
+import { dmy, num } from '../lib/format';
+import { lastBefore } from '../lib/series';
+import type { Point } from '../lib/types';
+
+const [{ items }, { monedas }, data] = await Promise.all([getIndicadores(), getMundo(), getSiteData()]);
+
+// Contra el peso (BCRA)
+const bcra: FilaInd[] = monedas.map((m) => ({ id: m.id, nombre: m.nombre, detalle: `${m.codigo}${m.usd ? ` · equivale a ${num(m.usd, m.usd < 10 ? 4 : 2)} dólares` : ''}`, ultimo: m.ultimo, format: 'ars', var1d: m.var1d, var1m: m.var1m, var1a: m.var1a, points: m.points }));
+const fechaBcra = monedas[0]?.fecha;
+
+// Contra el dólar (Yahoo)
+const mundo = ['dxy', 'eur', 'gbp', 'jpy', 'cny', 'chf', 'brl', 'mxn', 'clp', 'cop', 'pen', 'uyu'].map((id) => items.find((i) => i.id === id)).filter((i) => !!i);
+
+// Cuánto se depreció cada moneda contra el dólar en el año (positivo = vale menos).
+const enElAnio = (p: Point[], invertida: boolean) => {
+  const last = p[p.length - 1];
+  const base = last ? lastBefore(p, `${last[0].slice(0, 4)}-01-01`) : null;
+  if (!last || !base?.[1]) return null;
+  return invertida ? (base[1] / last[1] - 1) * 100 : (last[1] / base[1] - 1) * 100;
+};
+const ranking = [
+  ...mundo.filter((i) => i.id !== 'dxy').map((i) => ({ nombre: i.nombre, v: enElAnio(i.points, ['eur', 'gbp'].includes(i.id)) })),
+  { nombre: 'Peso argentino (mayorista)', v: enElAnio(data.dollars.mayorista.history, false) },
+]
+  .filter((r): r is { nombre: string; v: number } => r.v != null && Number.isFinite(r.v))
+  .sort((a, b) => b.v - a.v);
+const tope = Math.max(...ranking.map((r) => Math.abs(r.v)), 1);
+
+const meta = Object.fromEntries([
+  ...mundo.map((i) => [i.id, { n: i.nombre, f: i.format, d: i.detalle, y: i.yahoo, k: i.factor ?? 1 }]),
+  ...bcra.map((i) => [i.id, { n: i.nombre, f: i.format, d: i.detalle, y: '', k: 1 }]),
+]);
+---
+<Base title="Monedas hoy: euro, real y otras monedas contra el peso y el dólar" description="Cotización oficial del euro, el real, la libra, el yen, el yuan y las monedas de la región contra el peso argentino (BCRA) y contra el dólar en el mundo, con gráficos y variación en el año." crumbs={[{ label: 'Monedas', href: '/monedas' }]}>
+  <section class="page-head">
+    <h1>Monedas</h1>
+    <p class="lead">Otras monedas contra el peso (cotización del BCRA) y contra el dólar en el mundo. Tocá una fila para ver su gráfico.</p>
+    <div class="status-line"><span data-ind-vivo hidden></span></div>
+  </section>
+
+  <TablaInd titulo="Contra el peso" items={bcra} id="peso" nota={fechaBcra ? `Cotización de referencia del BCRA del ${dmy(fechaBcra)}.` : undefined} />
+  <TablaInd titulo="Contra el dólar" items={mundo} id="mundo" anio nota="Fuente: Yahoo Finance, con demora. El índice dólar (DXY) mide al dólar contra una canasta de monedas de países desarrollados." />
+
+  {ranking.length > 2 && (
+    <section class="section card" aria-labelledby="ranking-title">
+      <h2 class="card-title" id="ranking-title">Cuánto se movieron contra el dólar en el año</h2>
+      <p class="muted" style="font-size:.86rem;margin:2px 0 0">Positivo: la moneda vale menos dólares que el 1 de enero.</p>
+      <div class="ranking">
+        {ranking.map((r) => (
+          <div class="fila">
+            <span>{r.nombre}</span>
+            <span class="barra" aria-hidden="true"><i class={r.v >= 0 ? 'pos' : 'neg'} style={`width:${(Math.abs(r.v) / tope) * 50}%`}></i></span>
+            <span class="v">{r.v > 0 ? '+' : ''}{num(r.v, 1)}%</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <Comparar items={mundo} elegidos={['brl', 'eur', 'clp']} />
+  <script id="ind-meta" type="application/json" set:html={JSON.stringify(meta)} />
+</Base>
+
+<script>
+  import '../scripts/ind-pagina';
+</script>

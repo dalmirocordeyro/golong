@@ -27,6 +27,7 @@ export const MENU: GrupoMenu[] = [
       { href: '/dolar/mayorista', label: 'Dólar mayorista' },
       { href: '/brecha', label: 'Brecha cambiaria' },
       { href: '/dolar-futuro', label: 'Dólar futuro' },
+      { href: '/monedas', label: 'Otras monedas' },
     ],
   },
   {
@@ -36,6 +37,7 @@ export const MENU: GrupoMenu[] = [
       { href: '/acciones', label: 'Acciones' },
       { href: '/cedears', label: 'CEDEARs' },
       { href: '/adrs', label: 'ADRs' },
+      { href: '/obligaciones-negociables', label: 'Obligaciones negociables' },
     ],
   },
   {
@@ -59,13 +61,19 @@ export const MENU: GrupoMenu[] = [
   {
     id: 'agro',
     label: 'Agro y energía',
-    items: [{ href: '/agro', label: '🐄\u2009Kilo Vivo y Agro' }],
+    items: [
+      { href: '/agro', label: '🐄\u2009Kilo Vivo y Agro' },
+      { href: '/energia-mineria', label: '\u26CF\uFE0F Energía y minería' },
+    ],
   },
   {
     id: 'mundo',
     label: 'Mundo',
     items: [
       { href: '/indicadores', label: '🌎 Indicadores globales' },
+      { href: '/bolsas', label: 'Bolsas del mundo' },
+      { href: '/monedas#mundo', label: 'Monedas del mundo' },
+      { href: '/tasas', label: 'Tasas y bancos centrales' },
       { href: '/conflictos', label: '🔥 Conflictos' },
       { href: '/ram-chips', label: '💾 RAM y Chips' },
       { href: '/cripto', label: 'Cripto' },
@@ -74,7 +82,11 @@ export const MENU: GrupoMenu[] = [
   {
     id: 'herramientas',
     label: 'Herramientas',
-    items: [{ href: '/herramientas/carry-trade', label: 'Carry trade' }],
+    items: [
+      { href: '/herramientas/carry-trade', label: 'Carry trade' },
+      { href: '/herramientas/calculadora-inflacion', label: 'Calculadora de inflación' },
+      { href: '/herramientas/conversor', label: 'Conversor de monedas' },
+    ],
   },
 ];
 
