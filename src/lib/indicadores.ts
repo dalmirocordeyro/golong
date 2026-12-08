@@ -96,10 +96,8 @@ function definiciones(): Def[] {
     { id: 'pen', nombre: 'Sol peruano', detalle: 'Soles por dólar', grupo: 'monedas', yahoo: 'PEN=X', format: 'fx' },
     { id: 'uyu', nombre: 'Peso uruguayo', detalle: 'Pesos uruguayos por dólar', grupo: 'monedas', yahoo: 'UYU=X', format: 'fx' },
     // Bolsas del mundo
-    { id: 'merval', nombre: 'Merval', detalle: 'Buenos Aires · en pesos', grupo: 'bolsas', yahoo: '^MERV', format: 'num' },
     { id: 'bovespa', nombre: 'Bovespa', detalle: 'San Pablo', grupo: 'bolsas', yahoo: '^BVSP', format: 'num' },
     { id: 'ipc-mx', nombre: 'IPC', detalle: 'México', grupo: 'bolsas', yahoo: '^MXX', format: 'num' },
-    { id: 'ipsa', nombre: 'IPSA', detalle: 'Santiago de Chile', grupo: 'bolsas', yahoo: '^IPSA', format: 'num' },
     { id: 'stoxx50', nombre: 'Euro Stoxx 50', detalle: 'Zona euro', grupo: 'bolsas', yahoo: '^STOXX50E', format: 'num' },
     { id: 'dax', nombre: 'DAX', detalle: 'Fráncfort', grupo: 'bolsas', yahoo: '^GDAXI', format: 'num' },
     { id: 'ftse', nombre: 'FTSE 100', detalle: 'Londres', grupo: 'bolsas', yahoo: '^FTSE', format: 'num' },

@@ -7,21 +7,20 @@ import { dmy } from '../lib/format';
 
 const { items } = await getIndicadores();
 const por = (ids: string[]) => ids.map((id) => items.find((i) => i.id === id)).filter((i) => !!i);
-const america = por(['merval', 'bovespa', 'ipc-mx', 'ipsa', 'spx', 'dow', 'qqq']);
+const america = por(['bovespa', 'ipc-mx', 'spx', 'dow', 'qqq']);
 const europa = por(['stoxx50', 'dax', 'ftse', 'cac', 'ibex']);
 const asia = por(['nikkei', 'hsi', 'shanghai', 'kospi', 'sensex', 'eem']);
 const todas = [...america, ...europa, ...asia];
 const NY: [string, string] = ['America/New_York', '09:30-16:00'];
 const horario: Record<string, [string, string]> = {
-  merval: ['America/Argentina/Buenos_Aires', '11:00-17:00'], bovespa: ['America/Sao_Paulo', '10:00-17:00'], 'ipc-mx': ['America/Mexico_City', '08:30-15:00'],
-  ipsa: ['America/Santiago', '09:30-16:00'], spx: NY, dow: NY, qqq: NY, eem: NY,
+  bovespa: ['America/Sao_Paulo', '10:00-17:00'], 'ipc-mx': ['America/Mexico_City', '08:30-15:00'], spx: NY, dow: NY, qqq: NY, eem: NY,
   stoxx50: ['Europe/Berlin', '09:00-17:30'], dax: ['Europe/Berlin', '09:00-17:30'], ftse: ['Europe/London', '08:00-16:30'], cac: ['Europe/Paris', '09:00-17:30'], ibex: ['Europe/Madrid', '09:00-17:30'],
   nikkei: ['Asia/Tokyo', '09:00-15:30'], hsi: ['Asia/Hong_Kong', '09:30-16:00'], shanghai: ['Asia/Shanghai', '09:30-15:00'], kospi: ['Asia/Seoul', '09:00-15:30'], sensex: ['Asia/Kolkata', '09:15-15:30'],
 };
 const meta = Object.fromEntries(todas.map((i) => [i.id, { n: i.nombre, f: i.format, d: i.detalle, y: i.yahoo, k: i.factor ?? 1 }]));
 const fecha = todas.reduce((a, i) => (i.fecha > a ? i.fecha : a), '');
 ---
-<Base title="Bolsas del mundo hoy: Merval, Bovespa, S&P 500, DAX, Nikkei y más" description="Índices bursátiles de América, Europa y Asia en vivo: Merval, Bovespa, IPC de México, S&P 500, Euro Stoxx 50, DAX, FTSE, Nikkei, Hang Seng y Shanghái, con variación diaria, en el año y gráficos." crumbs={[{ label: 'Bolsas del mundo', href: '/bolsas' }]}>
+<Base title="Bolsas del mundo hoy: Bovespa, S&P 500, DAX, Nikkei y más" description="Índices bursátiles de América, Europa y Asia en vivo: Bovespa, IPC de México, S&P 500, Euro Stoxx 50, DAX, FTSE, Nikkei, Hang Seng y Shanghái, con variación diaria, en el año y gráficos." crumbs={[{ label: 'Bolsas del mundo', href: '/bolsas' }]}>
   <section class="page-head">
     <h1>Bolsas del mundo</h1>
     <p class="lead">Principales índices de América, Europa y Asia, en la moneda de cada país. Tocá una fila para ver su gráfico.{fecha && <> Último dato: {dmy(fecha)}.</>}</p>
@@ -30,7 +29,7 @@ const fecha = todas.reduce((a, i) => (i.fecha > a ? i.fecha : a), '');
   <TablaInd titulo="América" items={america} horario={horario} anio />
   <TablaInd titulo="Europa" items={europa} horario={horario} anio />
   <TablaInd titulo="Asia y emergentes" items={asia} horario={horario} anio />
-  <Comparar items={todas} elegidos={['merval', 'bovespa', 'spx']} />
+  <Comparar items={todas} elegidos={['bovespa', 'spx', 'stoxx50']} />
   <p class="tbl-foot">Fuente: Yahoo Finance, con demora. Abierta o cerrada según el horario habitual de cada bolsa (no contempla feriados).</p>
   <script id="ind-meta" type="application/json" set:html={JSON.stringify(meta)} />
 </Base>
