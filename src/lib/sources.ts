@@ -177,6 +177,8 @@ const PESOS: Record<string, string> = {
 
 const ADRS_AR = ['YPF', 'GGAL', 'BMA', 'PAM', 'TGS', 'CEPU', 'EDN', 'LOMA', 'SUPV', 'BBAR', 'TEO', 'CRESY', 'IRS', 'TX', 'TS', 'MELI', 'GLOB', 'VIST', 'DESP', 'BIOX', 'CAAP'];
 
+/** Cuántas obligaciones negociables se publican (las de mayor monto operado del día). */
+const ONS_MAX = 150;
 /** Cuántas acciones vía CEDEAR se publican (las de mayor monto operado del día). */
 const CEDEARS_STOCKS_MAX = 80;
 /** Siempre visibles aunque ese día operen poco. */
@@ -192,13 +194,14 @@ const q = (r: D912, divisor = 1): Quote => ({
 });
 
 export async function fetchMarket() {
-  const [stocksRaw, bondsRaw, cedearsRaw, adrsRaw, usaRaw, notesRaw] = await Promise.all([
+  const [stocksRaw, bondsRaw, cedearsRaw, adrsRaw, usaRaw, notesRaw, corpRaw] = await Promise.all([
     fetchJSON<D912[]>('https://data912.com/live/arg_stocks'),
     fetchJSON<D912[]>('https://data912.com/live/arg_bonds'),
     fetchJSON<D912[]>('https://data912.com/live/arg_cedears'),
     fetchJSON<D912[]>('https://data912.com/live/usa_adrs'),
     fetchJSON<D912[]>('https://data912.com/live/usa_stocks').catch(() => [] as D912[]),
     fetchJSON<D912[]>('https://data912.com/live/arg_notes').catch(() => [] as D912[]),
+    fetchJSON<D912[]>('https://data912.com/live/arg_corp').catch(() => [] as D912[]),
   ]);
 
   const stockSyms = new Set(stocksRaw.map((s) => s.symbol));
@@ -251,7 +254,14 @@ export async function fetchMarket() {
     .map((r) => q(r, 100))
     .sort((a, b) => a.symbol.localeCompare(b.symbol));
 
-  return { stocks, panelLider: PANEL_LIDER, bonds, bondsPesos, cedears, adrs, letras, pesos };
+  // Obligaciones negociables: especie D (dólar MEP), las más operadas del día.
+  const ons = corpRaw
+    .filter((r) => /D$/.test(r.symbol) && r.c > 0 && r.v > 0)
+    .map((r) => q(r, 100))
+    .sort((a, b) => b.monto - a.monto)
+    .slice(0, ONS_MAX);
+
+  return { stocks, panelLider: PANEL_LIDER, bonds, bondsPesos, cedears, adrs, letras, pesos, ons };
 }
 
 /**

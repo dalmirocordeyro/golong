@@ -639,3 +639,28 @@ button.fav:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; 
 .curva-svg .p { stroke: var(--surface); stroke-width: 1.5; }
 .curva-svg .p.s1 { fill: var(--s1); }
 .curva-svg .p.s2 { fill: var(--s2); }
+
+/* Bolsas: si el mercado está abierto */
+.mkt { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; font-size: 0.7rem; font-weight: 600; vertical-align: 1px; background: var(--surface-2); color: var(--muted); }
+.mkt[data-state='open'] { background: var(--up-wash); color: var(--up); }
+
+/* Ranking de monedas en el año */
+.ranking { display: grid; gap: 6px; margin-top: 10px; }
+.ranking .fila { display: grid; grid-template-columns: 150px 1fr 70px; align-items: center; gap: 10px; font-size: 0.88rem; }
+.ranking .barra { position: relative; height: 14px; }
+.ranking .barra i { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.ranking .barra i.pos { left: 50%; background: var(--down); opacity: 0.75; }
+.ranking .barra i.neg { right: 50%; background: var(--up); opacity: 0.75; }
+.ranking .barra::before { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--border-strong); }
+.ranking .v { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) { .ranking .fila { grid-template-columns: 110px 1fr 58px; font-size: 0.82rem; } }
+
+/* Herramientas: formularios simples */
+.form-fila { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.form-fila label { display: grid; gap: 4px; font-size: 0.82rem; color: var(--muted); font-weight: 560; }
+.form-fila input, .form-fila select {
+  height: 40px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.95rem;
+}
+.form-fila input[type='number'] { width: 170px; }
+.resultado { margin-top: 16px; font-size: 1.05rem; }
+.resultado .big { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.02em; display: block; }

@@ -4,13 +4,14 @@ import type { GetStaticPaths } from 'astro';
 import { getIndicadores } from '../../../lib/indicadores';
 import { getChips } from '../../../lib/chips';
 import { getBcraDatos } from '../../../lib/bcra-datos';
+import { getMundo } from '../../../lib/mundo';
 import type { ValueFormat } from '../../../lib/chart';
 import type { Point } from '../../../lib/types';
 
 interface Serie { id: string; nombre: string; format: ValueFormat; fecha: string; points: Point[] }
 
 export const getStaticPaths: GetStaticPaths = async () => {
-  const [{ items }, { precios }, bcra] = await Promise.all([getIndicadores(), getChips(), getBcraDatos()]);
+  const [{ items }, { precios }, bcra, { monedas }] = await Promise.all([getIndicadores(), getChips(), getBcraDatos(), getMundo()]);
   const series: Serie[] = [
     ...[...items, ...precios].map(({ id, nombre, format, fecha, points }) => ({ id, nombre, format, fecha, points })),
     ...bcra.map((v) => ({
@@ -20,6 +21,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
       fecha: v.fecha,
       points: v.fmt === 'mars' ? v.points.map(([f, x]) => [f, Math.round(x / 1e3) / 1e3] as Point) : v.points,
     })),
+    ...monedas.map((m) => ({ id: m.id, nombre: `${m.nombre} en pesos`, format: 'ars' as ValueFormat, fecha: m.fecha, points: m.points })),
   ];
   return series.map((i) => ({ params: { id: i.id }, props: { i } }));
 };

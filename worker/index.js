@@ -26,6 +26,9 @@ const PERMITIDOS = new Set([
   'GC=F', 'BZ=F', 'CL=F', 'ZS=F', 'HG=F', 'ITA', 'EUAD', 'TTF=F', 'ZW=F',
   'MU', '000660.KS', '005930.KS', 'SNDK', 'NVDA', 'TSM', '^SOX',
   'ZC=F', 'ZM=F', 'ZL=F', 'LE=F',
+  'EURUSD=X', 'GBPUSD=X', 'JPY=X', 'CNY=X', 'CHF=X', 'BRL=X', 'MXN=X', 'CLP=X', 'COP=X', 'PEN=X', 'UYU=X',
+  '^MERV', '^BVSP', '^MXX', '^IPSA', '^STOXX50E', '^GDAXI', '^FTSE', '^FCHI', '^IBEX', '^N225', '^HSI', '000001.SS', '^KS11', '^BSESN', 'EEM',
+  '^IRX', '^FVX', '^TYX', 'SI=F', 'PL=F', 'NG=F', 'URA', 'LIT', 'YPF', 'VIST', 'PAM',
 ]);
 const FUTURO_DXY = /^DX[HMUZ]\d{2}\.NYB$/;
 const CACHE_SEG = 60;
@@ -81,7 +84,7 @@ async function cotizacion(simbolo, ctx) {
   }
 }
 
-const PANELES = new Set(['arg_stocks', 'arg_bonds', 'arg_cedears', 'arg_notes', 'usa_adrs', 'usa_stocks']);
+const PANELES = new Set(['arg_stocks', 'arg_bonds', 'arg_cedears', 'arg_notes', 'arg_corp', 'usa_adrs', 'usa_stocks']);
 const MERCADO_SEG = 30;
 
 async function mercado(url, ctx) {

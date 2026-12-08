@@ -1,0 +1,25 @@
+---
+// Comparar indicadores en base 100 (scripts/indicadores-ui.ts → initComparar).
+interface Props { items: { id: string; nombre: string }[]; elegidos: string[] }
+const { items, elegidos } = Astro.props;
+---
+{items.length > 1 && (
+  <section class="section card" data-comparar>
+    <div class="chart-toolbar">
+      <div>
+        <h2 class="card-title" style="margin:0">Comparar</h2>
+        <p class="muted" style="font-size:.86rem;margin:2px 0 0">Elegí hasta cuatro. Cada curva arranca en 100 al inicio del período.</p>
+      </div>
+      <div class="seg" role="group" aria-label="Período de la comparación">
+        <button type="button" data-cmp-range="3m" aria-pressed="false">3M</button>
+        <button type="button" data-cmp-range="6m" aria-pressed="false">6M</button>
+        <button type="button" data-cmp-range="1a" aria-pressed="true">1A</button>
+        <button type="button" data-cmp-range="5a" aria-pressed="false">5A</button>
+      </div>
+    </div>
+    <div class="chips" role="group" aria-label="Indicadores a comparar">
+      {items.map((i) => <button type="button" class="chip" data-cmp={i.id} aria-pressed={elegidos.includes(i.id) ? 'true' : 'false'}>{i.nombre}</button>)}
+    </div>
+    <div data-cmp-chart><p class="muted hist-msg">Cargando…</p></div>
+  </section>
+)}

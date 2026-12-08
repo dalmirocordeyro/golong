@@ -87,8 +87,8 @@ async function build(): Promise<SiteData> {
 
   const m = pickOr(
     market,
-    (p) => ({ stocks: p.stocks, panelLider: p.panelLider, bonds: p.bonds, bondsPesos: p.bondsPesos, cedears: p.cedears, adrs: p.adrs, letras: p.letras ?? [], pesos: p.pesos ?? [] }),
-    { stocks: [], panelLider: [], bonds: [], bondsPesos: [], cedears: [], adrs: [], letras: [], pesos: [] },
+    (p) => ({ stocks: p.stocks, panelLider: p.panelLider, bonds: p.bonds, bondsPesos: p.bondsPesos, cedears: p.cedears, adrs: p.adrs, letras: p.letras ?? [], pesos: p.pesos ?? [], ons: p.ons ?? [] }),
+    { stocks: [], panelLider: [], bonds: [], bondsPesos: [], cedears: [], adrs: [], letras: [], pesos: [], ons: [] },
     'mercado (data912)',
   );
 

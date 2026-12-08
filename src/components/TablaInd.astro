@@ -1,0 +1,75 @@
+---
+// Tabla de indicadores (Yahoo, BCRA): nombre, último valor y variaciones. Cada fila abre su gráfico
+// al tocarla (scripts/indicadores-ui.ts → initFilas) y el precio se actualiza solo (initVivo).
+import { valorHtml, variacionHtml } from '../lib/indicadores-fmt';
+import { lastBefore } from '../lib/series';
+import type { ValueFormat } from '../lib/chart';
+import type { Point } from '../lib/types';
+
+export interface FilaInd {
+  id: string;
+  nombre: string;
+  detalle: string;
+  ultimo: number;
+  format: ValueFormat;
+  var1d: number | null;
+  var1m: number | null;
+  var1a: number | null;
+  points: Point[];
+}
+interface Props {
+  titulo: string;
+  items: FilaInd[];
+  nota?: string;
+  /** Columna con la variación en lo que va del año */
+  anio?: boolean;
+  /** Horario de cada mercado (zona horaria y apertura-cierre locales) para mostrar si está abierto */
+  horario?: Record<string, [tz: string, horas: string]>;
+  id?: string;
+}
+const { titulo, items, nota, anio = false, horario, id } = Astro.props;
+const enElAnio = (i: FilaInd) => {
+  const last = i.points[i.points.length - 1];
+  if (!last) return null;
+  const base = lastBefore(i.points, `${last[0].slice(0, 4)}-01-01`);
+  if (!base?.[1]) return null;
+  return i.format === 'pct' ? last[1] - base[1] : (last[1] / base[1] - 1) * 100;
+};
+---
+{items.length > 0 && (
+  <section class="section card" id={id}>
+    <h2 class="card-title">{titulo}</h2>
+    <div class="tbl-wrap">
+      <table class="tbl" data-ind-tabla>
+        <caption class="visually-hidden">{titulo}</caption>
+        <thead>
+          <tr>
+            <th scope="col" style="text-align:left">Indicador</th>
+            <th scope="col">Último</th>
+            <th scope="col">Día</th>
+            <th scope="col" class="opt">1 mes</th>
+            {anio && <th scope="col">En el año</th>}
+            <th scope="col" class="opt">1 año</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((i) => (
+            <tr data-ind={i.id}>
+              <th scope="row" style="text-align:left">
+                <b>{i.nombre}</b>
+                {horario?.[i.id] && <span class="mkt" data-tz={horario[i.id][0]} data-h={horario[i.id][1]} hidden></span>}
+                <br /><span class="muted" style="font-size:.8rem;font-weight:400">{i.detalle}</span>
+              </th>
+              <td class="num" data-v="ultimo" data-n={i.ultimo} set:html={valorHtml(i.ultimo, i.format)} />
+              <td class="num" data-v="dia" set:html={variacionHtml(i.var1d, i.format)} />
+              <td class="num opt" set:html={variacionHtml(i.var1m, i.format)} />
+              {anio && <td class="num" set:html={variacionHtml(enElAnio(i), i.format)} />}
+              <td class="num opt" set:html={variacionHtml(i.var1a, i.format)} />
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    {nota && <p class="tbl-foot" set:html={nota} />}
+  </section>
+)}

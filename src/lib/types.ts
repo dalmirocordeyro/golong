@@ -171,6 +171,8 @@ export interface SiteData {
   letras: Letra[];
   /** Letras y bonos en pesos (CER, dólar linked, TAMAR) con su precio de mercado. Puede faltar en snapshots viejos. */
   pesos?: Quote[];
+  /** Obligaciones negociables en dólares MEP (especie D), las más operadas. Puede faltar en snapshots viejos. */
+  ons?: Quote[];
   cedears: Quote[];
   adrs: Quote[];
   crypto: Crypto[];

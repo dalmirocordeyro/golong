@@ -3,7 +3,7 @@ import { num, pct, price, signedNum } from './format';
 import type { ValueFormat } from './chart';
 
 export function valorHtml(v: number, f: ValueFormat): string {
-  return f === 'usd' ? `US$&nbsp;${price(v, 2)}` : f === 'pct' ? `${num(v, 3)}%` : num(v, 2);
+  return f === 'usd' ? `US$&nbsp;${price(v, 2)}` : f === 'pct' ? `${num(v, 3)}%` : f === 'fx' ? num(v, Math.abs(v) < 10 ? 4 : 2) : f === 'ars' ? `$${num(v, Math.abs(v) < 10 ? 4 : 2)}` : num(v, 2);
 }
 
 /** Variación: en puntos porcentuales para tasas, en % para el resto. */

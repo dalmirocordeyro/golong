@@ -16,7 +16,7 @@ import type { Point } from './types';
 const DIR = process.env.MOCK_UPSTREAM ? '.cache/yahoo-mock/ind' : '.cache/yahoo/ind';
 const UA = { 'user-agent': 'Mozilla/5.0 (compatible; dolarahora-build/1.0)' };
 
-export type Grupo = 'macro' | 'indices' | 'materias' | 'guerra' | 'riesgo' | 'chips' | 'chips-precios' | 'agro';
+export type Grupo = 'macro' | 'indices' | 'materias' | 'guerra' | 'riesgo' | 'chips' | 'chips-precios' | 'agro' | 'monedas' | 'bolsas' | 'tasas' | 'energia';
 
 interface Def {
   id: string;
@@ -83,6 +83,47 @@ function definiciones(): Def[] {
     { id: 'nvda', nombre: 'Nvidia', detalle: 'Chips para inteligencia artificial · acción (Nasdaq)', grupo: 'chips', yahoo: 'NVDA', format: 'usd' },
     { id: 'tsm', nombre: 'TSMC', detalle: 'Fabricación de chips · ADR (Nueva York)', grupo: 'chips', yahoo: 'TSM', format: 'usd' },
     { id: 'sox', nombre: 'Índice de semiconductores (SOX)', detalle: 'Bolsa de Filadelfia', grupo: 'chips', yahoo: '^SOX', format: 'num' },
+    // Monedas contra el dólar
+    { id: 'eur', nombre: 'Euro', detalle: 'Dólares por euro', grupo: 'monedas', yahoo: 'EURUSD=X', format: 'fx' },
+    { id: 'gbp', nombre: 'Libra esterlina', detalle: 'Dólares por libra', grupo: 'monedas', yahoo: 'GBPUSD=X', format: 'fx' },
+    { id: 'jpy', nombre: 'Yen', detalle: 'Yenes por dólar', grupo: 'monedas', yahoo: 'JPY=X', format: 'fx' },
+    { id: 'cny', nombre: 'Yuan', detalle: 'Yuanes por dólar', grupo: 'monedas', yahoo: 'CNY=X', format: 'fx' },
+    { id: 'chf', nombre: 'Franco suizo', detalle: 'Francos por dólar', grupo: 'monedas', yahoo: 'CHF=X', format: 'fx' },
+    { id: 'brl', nombre: 'Real', detalle: 'Reales por dólar', grupo: 'monedas', yahoo: 'BRL=X', format: 'fx' },
+    { id: 'mxn', nombre: 'Peso mexicano', detalle: 'Pesos mexicanos por dólar', grupo: 'monedas', yahoo: 'MXN=X', format: 'fx' },
+    { id: 'clp', nombre: 'Peso chileno', detalle: 'Pesos chilenos por dólar', grupo: 'monedas', yahoo: 'CLP=X', format: 'fx' },
+    { id: 'cop', nombre: 'Peso colombiano', detalle: 'Pesos colombianos por dólar', grupo: 'monedas', yahoo: 'COP=X', format: 'fx' },
+    { id: 'pen', nombre: 'Sol peruano', detalle: 'Soles por dólar', grupo: 'monedas', yahoo: 'PEN=X', format: 'fx' },
+    { id: 'uyu', nombre: 'Peso uruguayo', detalle: 'Pesos uruguayos por dólar', grupo: 'monedas', yahoo: 'UYU=X', format: 'fx' },
+    // Bolsas del mundo
+    { id: 'merval', nombre: 'Merval', detalle: 'Buenos Aires · en pesos', grupo: 'bolsas', yahoo: '^MERV', format: 'num' },
+    { id: 'bovespa', nombre: 'Bovespa', detalle: 'San Pablo', grupo: 'bolsas', yahoo: '^BVSP', format: 'num' },
+    { id: 'ipc-mx', nombre: 'IPC', detalle: 'México', grupo: 'bolsas', yahoo: '^MXX', format: 'num' },
+    { id: 'ipsa', nombre: 'IPSA', detalle: 'Santiago de Chile', grupo: 'bolsas', yahoo: '^IPSA', format: 'num' },
+    { id: 'stoxx50', nombre: 'Euro Stoxx 50', detalle: 'Zona euro', grupo: 'bolsas', yahoo: '^STOXX50E', format: 'num' },
+    { id: 'dax', nombre: 'DAX', detalle: 'Fráncfort', grupo: 'bolsas', yahoo: '^GDAXI', format: 'num' },
+    { id: 'ftse', nombre: 'FTSE 100', detalle: 'Londres', grupo: 'bolsas', yahoo: '^FTSE', format: 'num' },
+    { id: 'cac', nombre: 'CAC 40', detalle: 'París', grupo: 'bolsas', yahoo: '^FCHI', format: 'num' },
+    { id: 'ibex', nombre: 'IBEX 35', detalle: 'Madrid', grupo: 'bolsas', yahoo: '^IBEX', format: 'num' },
+    { id: 'nikkei', nombre: 'Nikkei 225', detalle: 'Tokio', grupo: 'bolsas', yahoo: '^N225', format: 'num' },
+    { id: 'hsi', nombre: 'Hang Seng', detalle: 'Hong Kong', grupo: 'bolsas', yahoo: '^HSI', format: 'num' },
+    { id: 'shanghai', nombre: 'Shanghái Compuesto', detalle: 'Shanghái', grupo: 'bolsas', yahoo: '000001.SS', format: 'num' },
+    { id: 'kospi', nombre: 'KOSPI', detalle: 'Seúl', grupo: 'bolsas', yahoo: '^KS11', format: 'num' },
+    { id: 'sensex', nombre: 'Sensex', detalle: 'Bombay', grupo: 'bolsas', yahoo: '^BSESN', format: 'num' },
+    { id: 'eem', nombre: 'Emergentes (EEM)', detalle: 'ETF de acciones de países emergentes', grupo: 'bolsas', yahoo: 'EEM', format: 'usd' },
+    // Tasas del Tesoro de EE.UU.
+    { id: 'tasa3m', nombre: 'Letra del Tesoro a 13 semanas', detalle: 'Rendimiento anual', grupo: 'tasas', yahoo: '^IRX', format: 'pct' },
+    { id: 'tasa5', nombre: 'Bono del Tesoro a 5 años', detalle: 'Rendimiento anual', grupo: 'tasas', yahoo: '^FVX', format: 'pct' },
+    { id: 'tasa30', nombre: 'Bono del Tesoro a 30 años', detalle: 'Rendimiento anual', grupo: 'tasas', yahoo: '^TYX', format: 'pct' },
+    // Energía y minería
+    { id: 'plata', nombre: 'Plata', detalle: 'US$ por onza · futuro (COMEX)', grupo: 'energia', yahoo: 'SI=F', format: 'usd' },
+    { id: 'platino', nombre: 'Platino', detalle: 'US$ por onza · futuro (NYMEX)', grupo: 'energia', yahoo: 'PL=F', format: 'usd' },
+    { id: 'gas-hh', nombre: 'Gas natural (Henry Hub)', detalle: 'US$ por millón de BTU · futuro (NYMEX)', grupo: 'energia', yahoo: 'NG=F', format: 'usd' },
+    { id: 'uranio', nombre: 'Uranio (URA)', detalle: 'ETF de empresas de uranio', grupo: 'energia', yahoo: 'URA', format: 'usd' },
+    { id: 'litio', nombre: 'Litio (LIT)', detalle: 'ETF de empresas de litio y baterías', grupo: 'energia', yahoo: 'LIT', format: 'usd' },
+    { id: 'ypf-adr', nombre: 'YPF', detalle: 'ADR en Nueva York', grupo: 'energia', yahoo: 'YPF', format: 'usd' },
+    { id: 'vista-adr', nombre: 'Vista Energy', detalle: 'ADR en Nueva York', grupo: 'energia', yahoo: 'VIST', format: 'usd' },
+    { id: 'pampa-adr', nombre: 'Pampa Energía', detalle: 'ADR en Nueva York', grupo: 'energia', yahoo: 'PAM', format: 'usd' },
   ];
 }
 

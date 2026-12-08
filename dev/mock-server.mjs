@@ -88,6 +88,35 @@ const EXTRA_NOTAS = [
   ['D15E7', 1, 0, 0, 1, 30000000, 80, 161300, 0.1], ['D29E7', 1, 0, 0, 1, 20000000, 60, 161000, 0.05], ['D12M7', 1, 0, 0, 1, 15000000, 40, 161990, 0.2],
   ['X29E7', 1, 0, 0, 1, 25000000, 70, 108.2, 0.1], ['M10Y7', 1, 0, 0, 1, 10000000, 30, 100.99, 0.1],
 ];
+// Obligaciones negociables, tasas de bancos centrales (BIS) y monedas contra el peso (BCRA).
+const EXTRA_ONS = ['YM34', 'YMCX', 'VSCX', 'MGCR', 'TSC3', 'TLCP', 'IRCP', 'TTCD', 'PN36', 'GN49', 'CS47', 'DNC7', 'OTS6', 'HJCH'].flatMap((t, i) => [
+  [t + 'O', 1, 0, 0, 1, 2000 + i * 300, 20, 160000 + i * 900, 0.1 * (i % 3 - 1)],
+  [t + 'D', 1, 99 + i * 0.2, 100 + i * 0.2, 1, 90000 - i * 5000, 40, 99.5 + i * 0.4, 0.05 * (i % 4 - 1.5)],
+]);
+function bisCsv() {
+  const filas = ['FREQ,REF_AREA,UNIT_MEASURE,UNIT_MULT,TIME_FORMAT,COMPILATION,DECIMALS,SOURCE_REF,SUPP_INFO_BREAKS,TITLE,TIME_PERIOD,OBS_VALUE,OBS_STATUS,OBS_CONF,OBS_PRE_BREAK'];
+  const base = { US: 4.375, XM: 2.5, GB: 4.25, JP: 1, CN: 3, CA: 2.75, CH: 0, AU: 4.85, IN: 5.5, BR: 14.25, MX: 6.75, CL: 4.75, CO: 12.25, PE: 4.5, TR: 38, ZA: 7.25 };
+  for (const [pais, v] of Object.entries(base)) {
+    for (let i = 700; i >= 3; i -= 7) {
+      const d = addDays(TAIL_END, -i);
+      const tasa = i < 60 ? v - 0.25 : v;
+      filas.push(`D,${pais},368,0,,"texto, con coma",4,,,,${d},${tasa},A,F,`);
+    }
+  }
+  return { __raw: filas.join('\n') + '\n', type: 'text/csv' };
+}
+function bcraMoneda(codigo, url) {
+  const base = { EUR: 1755, BRL: 285, GBP: 2105, CHF: 1902, JPY: 10.08, CNY: 243, UYU: 39.28, CLP: 1.567, PYG: 0.257, BOB: 134.3, MXP: 82.16, COP: 0.4626, PEN: 466.4, CAD: 1140, AUD: 1067 }[codigo] ?? 100;
+  const results = [];
+  for (let i = 380; i >= 3; i--) {
+    const d = addDays(TAIL_END, -i);
+    const dia = new Date(d + 'T12:00:00Z').getUTCDay();
+    if (dia === 0 || dia === 6) continue;
+    const v = base * (1 - i * 0.0006) * (1 + Math.sin(i / 9) * 0.01);
+    results.unshift({ fecha: d, detalle: [{ codigoMoneda: codigo, descripcion: codigo, tipoPase: v / 1621, tipoCotizacion: Math.round(v * 10000) / 10000 }] });
+  }
+  return { status: 200, metadata: { resultset: { count: results.length } }, results };
+}
 function expand(rows) {
   return rows.map(([symbol, q_bid, px_bid, px_ask, q_ask, v, q_op, c, pct_change]) => ({ symbol, q_bid, px_bid, px_ask, q_ask, v, q_op, c, pct_change }));
 }
@@ -443,6 +472,9 @@ const routes = [
   [/^\/data912\.com\/live\/arg_bonds$/, () => expand([...fx.bonds, ...EXTRA_BONOS])],
   [/^\/data912\.com\/live\/arg_notes$/, () => expand([...fx.notes, ...EXTRA_NOTAS])],
   [/^\/data912\.com\/live\/arg_cedears$/, () => expand(fx.cedears)],
+  [/^\/data912\.com\/live\/arg_corp$/, () => expand(EXTRA_ONS)],
+  [/^\/stats\.bis\.org\/api\/v1\/data\/WS_CBPOL\/.+$/, () => bisCsv()],
+  [/^\/api\.bcra\.gob\.ar\/estadisticascambiarias\/v1\.0\/Cotizaciones\/([A-Z]{3})$/, (m, url) => bcraMoneda(m[1], url)],
   [/^\/data912\.com\/live\/usa_adrs$/, () => expand(fx.adrs.filter((a) => !['MELI', 'GLOB', 'VIST', 'DESP', 'BIOX', 'CAAP'].includes(a[0])))],
   [/^\/data912\.com\/live\/usa_stocks$/, () => expand(fx.adrs.filter((a) => ['MELI', 'GLOB', 'VIST', 'DESP', 'BIOX', 'CAAP'].includes(a[0])))],
   [/^\/data912\.com\/historical\/(stocks|bonds|cedears)\/([A-Z0-9.]+)$/, (m) => tickerHistory(m[1], m[2])],

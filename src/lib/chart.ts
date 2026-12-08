@@ -4,7 +4,7 @@ import type { Point } from './types';
 import { dayMonth, monthShortYear, num, pct, price } from './format';
 import { toTime } from './series';
 
-export type ValueFormat = 'ars' | 'usd' | 'pct' | 'pts' | 'num' | 'int';
+export type ValueFormat = 'ars' | 'usd' | 'pct' | 'pts' | 'num' | 'int' | 'fx';
 
 export function fmtValue(v: number, f: ValueFormat): string {
   switch (f) {
@@ -13,12 +13,13 @@ export function fmtValue(v: number, f: ValueFormat): string {
     case 'pct': return pct(v, 1, false);
     case 'pts': return `${num(v, 0)} pts`;
     case 'int': return num(v, 0);
+    case 'fx': return num(v, Math.abs(v) < 10 ? 4 : 2);
     default: return num(v, 2);
   }
 }
 /** Etiquetas de eje: sin decimales cuando no hacen falta. */
 function fmtTick(v: number, f: ValueFormat, step: number): string {
-  const d = step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
+  const d = step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : step >= 0.001 ? 3 : 4;
   switch (f) {
     case 'ars': return `$${num(v, d)}`;
     case 'usd': return `US$${num(v, d)}`;
