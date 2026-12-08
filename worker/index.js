@@ -13,6 +13,7 @@
 //
 // /api/historia?t=AL30D&c=bonds|stocks → cierres diarios de los últimos 5 años en data912: { t, p: [[fecha, cierre], ...] }. Una hora de caché.
 //
+// /api/combustibles → precios en surtidor por producto y provincia (ver más abajo).
 // /api/agro → última rueda del Mercado Agroganadero (kilo vivo por categoría, INMAG, IGMAG) y pizarra de granos
 // de Rosario: { t, hacienda, pizarra }. Cinco minutos de caché. Los lectores están en src/lib/agro-fuentes.ts.
 //
@@ -20,6 +21,7 @@
 // { t, v: { id: [[fecha, valor], [fecha, valor]] } }. Quince minutos de caché.
 
 import { BCR_PIZARRA, hacienda, leerPizarra } from '../src/lib/agro-fuentes.ts';
+import { ENERGIA_PAQUETE, resumirSurtidor, urlPreciosVigentes } from '../src/lib/surtidor.ts';
 
 const PERMITIDOS = new Set([
   '^VIX', 'DX-Y.NYB', '^TNX', 'ZN=F', '^GSPC', 'ES=F', 'QQQ', 'NQ=F', '^DJI', 'YM=F',
@@ -41,7 +43,7 @@ export default {
     if (url.pathname === '/api/historia') return historia(url, ctx);
     if (url.pathname === '/api/agro') return agro(ctx);
     if (url.pathname === '/api/bcra') return bcra(url, ctx);
-    if (url.pathname === '/api/surtidor') return surtidor(ctx);
+    if (url.pathname === '/api/combustibles') return combustibles(ctx);
     const res = await env.ASSETS.fetch(request);
     if (request.method === 'GET' && !url.pathname.startsWith('/api/') && (res.headers.get('content-type') || '').includes('text/html')) {
       ctx.waitUntil(registrarVisita(request, url, res.status, env));
@@ -198,30 +200,31 @@ async function agro(ctx) {
   return res;
 }
 
-// /api/surtidor → archivo de precios en surtidor de la Secretaría de Energía (Resolución 314/2016), tal cual.
-// Lo usa el build (src/lib/energia.ts): el servidor de Energía no atiende conexiones desde fuera del país.
-// Seis horas de caché.
-const SURTIDOR_SEG = 21600;
+// /api/combustibles → mediana de los precios en surtidor por producto y provincia (src/lib/surtidor.ts).
+// La pide la página: el servidor de Energía no atiende conexiones desde fuera del país, así que solo
+// responde cuando el pedido entra a Cloudflare en la Argentina. Seis horas de caché.
+const COMBUSTIBLES_SEG = 21600;
 
-async function surtidor(ctx) {
+async function combustibles(ctx) {
   const cache = caches.default;
-  const clave = new Request('https://cache.dolarahora.com.ar/surtidor');
+  const clave = new Request('https://cache.dolarahora.com.ar/combustibles');
   const guardada = await cache.match(clave);
   if (guardada) return guardada;
   try {
-    const pkg = await fetch('https://datos.energia.gob.ar/api/3/action/package_show?id=precios-en-surtidor', { headers: NAVEGADOR });
+    const pkg = await fetch(ENERGIA_PAQUETE, { headers: NAVEGADOR });
     if (!pkg.ok) throw new Error(`Energía ${pkg.status}`);
-    const rec = (await pkg.json()).result.resources.find((r) => /314/.test(r.name) && !/hist/i.test(r.name));
-    if (!rec || !/^https:\/\/datos\.energia\.gob\.ar\//.test(rec.url)) throw new Error('Energía: no está el archivo de precios vigentes');
-    const r = await fetch(rec.url, { headers: NAVEGADOR });
+    const r = await fetch(urlPreciosVigentes(await pkg.json()), { headers: NAVEGADOR });
     if (!r.ok) throw new Error(`Energía ${r.status}`);
-    const res = new Response(r.body, {
-      headers: { 'content-type': 'text/csv; charset=utf-8', 'cache-control': `public, max-age=${SURTIDOR_SEG}` },
+    const res = new Response(JSON.stringify({ t: Date.now(), ...resumirSurtidor(new Uint8Array(await r.arrayBuffer())) }), {
+      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${COMBUSTIBLES_SEG}` },
     });
     ctx.waitUntil(cache.put(clave, res.clone()));
     return res;
   } catch (e) {
-    return new Response(String(e?.message ?? e), { status: 502, headers: { 'cache-control': 'no-store' } });
+    return new Response(JSON.stringify({ error: String(e?.message ?? e) }), {
+      status: 502,
+      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+    });
   }
 }
 

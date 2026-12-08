@@ -10,7 +10,8 @@ import { BOND_NAMES } from '../../lib/sources';
 import { nombrePesos } from '../../lib/pesos';
 import { emisorOn } from '../../content/ons';
 import { getMundo } from '../../lib/mundo';
-import { getEnergia, PRODUCTOS } from '../../lib/energia';
+import { getEnergia } from '../../lib/energia';
+import { PRODUCTOS } from '../../lib/surtidor';
 
 type Entrada = [string, string, string, string];
 
@@ -57,9 +58,9 @@ export async function GET() {
   }
   for (const v of VARIABLES_BCRA) sumar([v.nombre, v.detalle, 'BCRA', `/bcra#bcra-${v.id}`]);
   for (const o of data.ons ?? []) sumar([o.symbol.replace(/D$/, ''), emisorOn(o.symbol), 'Obligación negociable', `/obligaciones-negociables#${o.symbol}`]);
-  const { mensuales, surtidor } = await getEnergia();
+  const { mensuales } = await getEnergia();
   for (const i of mensuales) sumar([i.nombre, i.detalle, 'Indicador', `/energia-mineria#${i.id}`]);
-  if (surtidor) for (const p of PRODUCTOS) sumar([`${p.nombre} en surtidor`, 'Precio por provincia', 'Combustible', '/energia-mineria#combustibles']);
+  for (const p of PRODUCTOS) sumar([`${p.nombre} en surtidor`, 'Precio por provincia', 'Combustible', '/energia-mineria#combustibles']);
   const { monedas } = await getMundo();
   for (const m of monedas) sumar([m.nombre, `${m.codigo} en pesos`, 'Moneda', `/monedas#${m.id}`]);
 

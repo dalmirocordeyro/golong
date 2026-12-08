@@ -3,11 +3,12 @@ import Base from '../layouts/Base.astro';
 import TablaInd from '../components/TablaInd.astro';
 import Comparar from '../components/Comparar.astro';
 import { getIndicadores } from '../lib/indicadores';
-import { getEnergia, PRODUCTOS } from '../lib/energia';
+import { getEnergia } from '../lib/energia';
+import { PRODUCTOS } from '../lib/surtidor';
 import { valorHtml, variacionHtml } from '../lib/indicadores-fmt';
 import { dmy, monthYear, num } from '../lib/format';
 
-const [{ items }, { mensuales, surtidor }] = await Promise.all([getIndicadores(), getEnergia()]);
+const [{ items }, { mensuales }] = await Promise.all([getIndicadores(), getEnergia()]);
 const por = (ids: string[]) => ids.map((id) => items.find((i) => i.id === id)).filter((i) => !!i);
 const energia = por(['brent', 'wti', 'diesel', 'gas-hh', 'ttf']);
 const metales = por(['oro', 'plata', 'cobre', 'platino', 'acero']);
@@ -28,33 +29,23 @@ const fecha = todas.reduce((a, i) => (i.fecha > a ? i.fecha : a), '');
   </section>
   <TablaInd titulo="Petróleo, gas y diésel" items={energia} anio />
 
-  {surtidor && (
-    <section class="section card" id="combustibles">
-      <h2 class="card-title">Combustibles en surtidor</h2>
-      <div class="tbl-wrap">
-        <table class="tbl">
-          <caption class="visually-hidden">Precio de los combustibles en surtidor por provincia, en pesos</caption>
-          <thead>
-            <tr>
-              <th scope="col" style="text-align:left">Lugar</th>
-              {PRODUCTOS.map((p) => <th scope="col">{p.nombre}<br /><span class="muted" style="font-weight:400">$ por {p.unidad}</span></th>)}
-              <th scope="col" class="opt">Estaciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {surtidor.filas.map((f) => (
-              <tr>
-                <th scope="row" style="text-align:left">{f.lugar}</th>
-                {f.precios.map((v) => <td class="num">{v == null ? '—' : `$${num(v, v % 1 ? 1 : 0)}`}</td>)}
-                <td class="num opt">{num(f.estaciones, 0)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p class="tbl-foot">Mediana de los precios que las estaciones informaron a la Secretaría de Energía entre el {dmy(surtidor.desde)} y el {dmy(surtidor.hasta)}, en horario diurno. "—": menos de cinco estaciones informaron.</p>
-    </section>
-  )}
+  <section class="section card" id="combustibles" data-combustibles hidden>
+    <h2 class="card-title">Combustibles en surtidor</h2>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <caption class="visually-hidden">Precio de los combustibles en surtidor por provincia, en pesos</caption>
+        <thead>
+          <tr>
+            <th scope="col" style="text-align:left">Lugar</th>
+            {PRODUCTOS.map((p) => <th scope="col">{p.nombre}<br /><span class="muted" style="font-weight:400">$ por {p.unidad}</span></th>)}
+            <th scope="col" class="opt">Estaciones</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="tbl-foot"></p>
+  </section>
 
   <TablaInd titulo="Metales" items={metales} anio />
 
@@ -91,4 +82,5 @@ const fecha = todas.reduce((a, i) => (i.fecha > a ? i.fecha : a), '');
 
 <script>
   import '../scripts/ind-pagina';
+  import '../scripts/combustibles';
 </script>
