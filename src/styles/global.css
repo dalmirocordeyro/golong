@@ -628,3 +628,14 @@ button.fav:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; 
 .mi-panel .tbl td.fav-q { width: 36px; text-align: right; }
 .mi-panel { margin-bottom: 16px; }
 @media (max-width: 759px) { .resumen { margin-bottom: 14px; } }
+
+/* Curvas de rendimiento (lib/bonos-calc.ts → curvaSvg) */
+.curva { margin-top: 10px; }
+.curva-svg { display: block; width: 100%; height: auto; max-height: 340px; }
+.curva-svg .g { stroke: var(--grid); stroke-width: 1; }
+.curva-svg .tk { fill: var(--tick); font-size: 11px; font-variant-numeric: tabular-nums; }
+.curva-svg .ax { fill: var(--muted); }
+.curva-svg .lb { fill: var(--text-2); font-size: 10.5px; font-weight: 600; }
+.curva-svg .p { stroke: var(--surface); stroke-width: 1.5; }
+.curva-svg .p.s1 { fill: var(--s1); }
+.curva-svg .p.s2 { fill: var(--s2); }

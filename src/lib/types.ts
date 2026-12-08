@@ -169,6 +169,8 @@ export interface SiteData {
   bonds: Bond[];
   bondsPesos: Quote[];
   letras: Letra[];
+  /** Letras y bonos en pesos (CER, dólar linked, TAMAR) con su precio de mercado. Puede faltar en snapshots viejos. */
+  pesos?: Quote[];
   cedears: Quote[];
   adrs: Quote[];
   crypto: Crypto[];

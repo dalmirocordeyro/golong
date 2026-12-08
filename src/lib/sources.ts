@@ -3,6 +3,7 @@ import { fetchJSON } from './upstream';
 import { DOLLARS } from './dollars';
 import { ETF_INFO } from '../content/names';
 import { LETRAS, LETRA_INFO } from '../content/letras';
+import { clasePesos, vtoPesos } from './pesos';
 import { arDateKey } from './format';
 import { compactHistory, lastBefore } from './series';
 import { AMBITO_RIESGO_URL, BYMA_CAUCIONES_BODY, BYMA_CAUCIONES_URL, COINGECKO_URL, normalizeCauciones, normalizeCrypto, parseAmbitoRiesgo, type BymaCaucion, type CgRow } from './sources-client';
@@ -151,7 +152,11 @@ interface D912 { symbol: string; px_bid: number; px_ask: number; v: number; c: n
 export const PANEL_LIDER = ['ALUA', 'BBAR', 'BMA', 'BYMA', 'CEPU', 'COME', 'CRES', 'EDN', 'GGAL', 'IRSA', 'LOMA', 'METR', 'PAMP', 'SUPV', 'TECO2', 'TGNO4', 'TGSU2', 'TRAN', 'TXAR', 'VALO', 'YPFD'];
 
 const SOBERANOS: { symbol: string; nombre: string; ley: 'NY' | 'AR' }[] = [
+  { symbol: 'AO27', nombre: 'Bonar 2027', ley: 'AR' },
+  { symbol: 'AO28', nombre: 'Bonar 2028', ley: 'AR' },
   { symbol: 'AL29', nombre: 'Bonar 2029', ley: 'AR' },
+  { symbol: 'AO29', nombre: 'Bonar 2029 (oct)', ley: 'AR' },
+  { symbol: 'AN29', nombre: 'Bonar 2029N', ley: 'AR' },
   { symbol: 'AL30', nombre: 'Bonar 2030', ley: 'AR' },
   { symbol: 'AL35', nombre: 'Bonar 2035', ley: 'AR' },
   { symbol: 'AE38', nombre: 'Bonar 2038', ley: 'AR' },
@@ -239,8 +244,14 @@ export async function fetchMarket() {
   const adrs = ADRS_AR.map((s) => amap.get(s)).filter((a): a is D912 => !!a && a.c > 0).map((a) => q(a));
 
   const letras = buildLetras([...notesRaw, ...bondsRaw]);
+  // Resto de los títulos en pesos (CER, dólar linked, TAMAR): precio, variación y monto cada 100 VN.
+  const hoy = arDateKey(new Date());
+  const pesos = [...new Map([...bondsRaw, ...notesRaw].map((r) => [r.symbol, r])).values()]
+    .filter((r) => r.c > 0 && clasePesos(r.symbol) && !LETRA_INFO[r.symbol] && (vtoPesos(r.symbol) ?? '9999') > hoy)
+    .map((r) => q(r, 100))
+    .sort((a, b) => a.symbol.localeCompare(b.symbol));
 
-  return { stocks, panelLider: PANEL_LIDER, bonds, bondsPesos, cedears, adrs, letras };
+  return { stocks, panelLider: PANEL_LIDER, bonds, bondsPesos, cedears, adrs, letras, pesos };
 }
 
 /**

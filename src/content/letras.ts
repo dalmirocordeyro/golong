@@ -24,16 +24,14 @@ export interface LetraInfo {
 }
 
 export const LETRAS: LetraInfo[] = [
-  { ticker: 'S30S6', tipo: 'LECAP', vencimiento: '2026-09-30', pagoFinal: 117.53 },
-  { ticker: 'S16O6', tipo: 'LECAP', vencimiento: '2026-10-16', pagoFinal: 105.27 },
-  { ticker: 'S30O6', tipo: 'LECAP', vencimiento: '2026-10-30', pagoFinal: 135.28 },
-  { ticker: 'S13N6', tipo: 'LECAP', vencimiento: '2026-11-13', pagoFinal: 109.65 },
-  { ticker: 'S30N6', tipo: 'LECAP', vencimiento: '2026-11-30', pagoFinal: 129.89 },
-  { ticker: 'T15E7', tipo: 'BONCAP', vencimiento: '2027-01-15', pagoFinal: 161.10 },
-  { ticker: 'S29E7', tipo: 'LECAP', vencimiento: '2027-01-29', pagoFinal: 111.68 },
-  { ticker: 'T30A7', tipo: 'BONCAP', vencimiento: '2027-04-30', pagoFinal: 157.34 },
-  { ticker: 'T31Y7', tipo: 'BONCAP', vencimiento: '2027-05-31', pagoFinal: 151.56 },
-  { ticker: 'T30J7', tipo: 'BONCAP', vencimiento: '2027-06-30', pagoFinal: 156.04 },
+  { ticker: 'T15E7', tipo: 'BONCAP', vencimiento: '2027-01-15', pagoFinal: 161.104 },
+  { ticker: 'S29E7', tipo: 'LECAP', vencimiento: '2027-01-29', pagoFinal: 111.685 },
+  { ticker: 'S16F7', tipo: 'LECAP', vencimiento: '2027-02-16', pagoFinal: 105.668 },
+  { ticker: 'S26F7', tipo: 'LECAP', vencimiento: '2027-02-26', pagoFinal: 108.368 },
+  { ticker: 'T30A7', tipo: 'BONCAP', vencimiento: '2027-04-30', pagoFinal: 157.341 },
+  { ticker: 'T31Y7', tipo: 'BONCAP', vencimiento: '2027-05-31', pagoFinal: 151.563 },
+  { ticker: 'T30J7', tipo: 'BONCAP', vencimiento: '2027-06-30', pagoFinal: 156.037 },
+  { ticker: 'S16L7', tipo: 'LECAP', vencimiento: '2027-07-16', pagoFinal: 120.444 },
 ];
 
 export const LETRA_INFO: Record<string, LetraInfo> = Object.fromEntries(LETRAS.map((l) => [l.ticker, l]));

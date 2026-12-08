@@ -72,6 +72,22 @@ function riesgoHistory() {
   return [...out, ...tail];
 }
 
+// Especies que no estaban en el snapshot (bonares nuevos, letras de 2027, dólar linked, CER y TAMAR).
+// [símbolo, q_bid, px_bid, px_ask, q_ask, v, q_op, c, pct]
+const EXTRA_BONOS = [
+  ['AO27', 1, 0, 0, 1, 150000, 90, 161500, 0.1], ['AO27D', 1, 0, 0, 1, 90000, 40, 100.2, 0.05],
+  ['AO28', 1, 0, 0, 1, 120000, 70, 158200, -0.2], ['AO28D', 1, 0, 0, 1, 80000, 30, 98.1, -0.1],
+  ['AO29', 1, 0, 0, 1, 110000, 60, 155300, 0.3], ['AO29D', 1, 0, 0, 1, 70000, 25, 96.4, 0.2],
+  ['AN29', 1, 0, 0, 1, 90000, 50, 159000, 0.2], ['AN29D', 1, 0, 0, 1, 60000, 20, 98.9, 0.1],
+  ['T15E7', 1, 0, 0, 1, 900000000, 900, 157.5, 0.1], ['T30A7', 1, 0, 0, 1, 500000000, 600, 144.2, 0.05], ['T31Y7', 1, 0, 0, 1, 400000000, 500, 136.9, 0.04], ['T30J7', 1, 0, 0, 1, 300000000, 400, 138.6, 0.02],
+  ['TZV27', 1, 0, 0, 1, 20000000, 100, 158000, 0.2], ['TZV28', 1, 0, 0, 1, 10000000, 50, 150500, 0.1],
+  ['TZXY7', 1, 0, 0, 1, 50000000, 120, 132.5, 0.3], ['TZXS7', 1, 0, 0, 1, 40000000, 90, 128.1, 0.2], ['TTD26', 1, 0, 0, 1, 30000000, 60, 210.4, 0.1],
+];
+const EXTRA_NOTAS = [
+  ['S29E7', 1, 0, 0, 1, 2000000000, 900, 108.5, 0.1], ['S16F7', 1, 0, 0, 1, 1500000000, 800, 101.9, 0.08], ['S26F7', 1, 0, 0, 1, 1200000000, 700, 104.1, 0.07], ['S16L7', 1, 0, 0, 1, 800000000, 500, 106.2, 0.05],
+  ['D15E7', 1, 0, 0, 1, 30000000, 80, 161300, 0.1], ['D29E7', 1, 0, 0, 1, 20000000, 60, 161000, 0.05], ['D12M7', 1, 0, 0, 1, 15000000, 40, 161990, 0.2],
+  ['X29E7', 1, 0, 0, 1, 25000000, 70, 108.2, 0.1], ['M10Y7', 1, 0, 0, 1, 10000000, 30, 100.99, 0.1],
+];
 function expand(rows) {
   return rows.map(([symbol, q_bid, px_bid, px_ask, q_ask, v, q_op, c, pct_change]) => ({ symbol, q_bid, px_bid, px_ask, q_ask, v, q_op, c, pct_change }));
 }
@@ -424,8 +440,8 @@ const routes = [
   [/^\/api\.argentinadatos\.com\/v1\/finanzas\/indices\/inflacion$/, () => fx.inf],
   [/^\/api\.argentinadatos\.com\/v1\/finanzas\/indices\/inflacionInteranual$/, () => fx.ia],
   [/^\/data912\.com\/live\/arg_stocks$/, () => expand(fx.stocks)],
-  [/^\/data912\.com\/live\/arg_bonds$/, () => expand(fx.bonds)],
-  [/^\/data912\.com\/live\/arg_notes$/, () => expand(fx.notes)],
+  [/^\/data912\.com\/live\/arg_bonds$/, () => expand([...fx.bonds, ...EXTRA_BONOS])],
+  [/^\/data912\.com\/live\/arg_notes$/, () => expand([...fx.notes, ...EXTRA_NOTAS])],
   [/^\/data912\.com\/live\/arg_cedears$/, () => expand(fx.cedears)],
   [/^\/data912\.com\/live\/usa_adrs$/, () => expand(fx.adrs.filter((a) => !['MELI', 'GLOB', 'VIST', 'DESP', 'BIOX', 'CAAP'].includes(a[0])))],
   [/^\/data912\.com\/live\/usa_stocks$/, () => expand(fx.adrs.filter((a) => ['MELI', 'GLOB', 'VIST', 'DESP', 'BIOX', 'CAAP'].includes(a[0])))],

@@ -93,6 +93,8 @@ async function actualizar() {
     const v = valor(el.dataset.m!, m);
     if (v != null && Number.isFinite(v)) pintar(el, v);
   });
+  // Las páginas que calculan algo con los precios (TIR de bonos, tasas de letras) escuchan este evento.
+  document.dispatchEvent(new CustomEvent('mercado', { detail: m }));
   if (t) {
     const iso = new Date(t).toISOString();
     document.querySelectorAll<HTMLTimeElement>('time[data-live="mercado"]').forEach((el) => (el.dateTime = iso));
