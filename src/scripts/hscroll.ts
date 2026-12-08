@@ -102,5 +102,5 @@ function preparar(el: HTMLElement, conControles: boolean) {
   el.addEventListener('dragstart', (e) => e.preventDefault());
 }
 
-document.querySelectorAll<HTMLElement>('.strip-row, .nav-mobile').forEach((el) => preparar(el, true));
+document.querySelectorAll<HTMLElement>('.strip-row').forEach((el) => preparar(el, true));
 document.querySelectorAll<HTMLElement>('.tbl-wrap').forEach((el) => preparar(el, false));

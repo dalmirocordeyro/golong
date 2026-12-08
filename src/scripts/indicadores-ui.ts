@@ -245,7 +245,7 @@ export function initVivo(meta: Record<string, Meta>) {
         const hora = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
         estado.forEach((el) => {
           el.hidden = false;
-          el.textContent = `Precios en vivo · última consulta ${hora}`;
+          el.textContent = `Precios en vivo · actualizado ${hora}`;
         });
       }
       fallas = 0;

@@ -1,12 +1,11 @@
-import { arParts, relativeTime, shortDateTime } from '../lib/format';
+import { arParts, horaCorta, shortDateTime } from '../lib/format';
 
 export function refreshTimes(root: ParentNode = document) {
   const now = new Date();
   root.querySelectorAll<HTMLTimeElement>('time[data-rel]').forEach((t) => {
     const iso = t.dateTime;
     if (!iso) return;
-    const ageH = (now.getTime() - new Date(iso).getTime()) / 36e5;
-    t.textContent = ageH < 12 ? relativeTime(iso, now) : shortDateTime(iso);
+    t.textContent = horaCorta(iso, now);
     t.title = shortDateTime(iso);
   });
 }
