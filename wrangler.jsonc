@@ -19,5 +19,8 @@
     "html_handling": "auto-trailing-slash"
   },
   // Registros del Worker (incluye cada visita) en el panel de Cloudflare: Workers & Pages > dolarahora > Logs.
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Base de visitas: cada visita a una página queda guardada en la tabla visitas (fecha, IP, país, página...).
+  // La crea .github/workflows/visitas.yml, que también muestra cuántas visitas hay.
+  "d1_databases": [{ "binding": "VISITAS", "database_name": "dolarahora-visitas", "database_id": "e9f62d59-2bdc-4029-bd9e-c6df5341a58d" }]
 }
