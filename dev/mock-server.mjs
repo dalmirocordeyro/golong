@@ -451,7 +451,24 @@ function ecos(servicio, resto) {
 }
 
 
+// Índice Big Mac de The Economist: dos mediciones por año para algunos países.
+function bigMacCsv() {
+  const paises = [['ARG', 'ARS', 'Argentina', 0.95], ['USA', 'USD', 'United States', 1], ['BRA', 'BRL', 'Brazil', 0.85], ['CHL', 'CLP', 'Chile', 0.8], ['EUZ', 'EUR', 'Euro area', 0.92], ['CHE', 'CHF', 'Switzerland', 1.3], ['JPN', 'JPY', 'Japan', 0.6]];
+  const filas = ['date,iso_a3,currency_code,name,local_price,dollar_ex,dollar_price,USD_raw'];
+  for (let y = 2000; y <= 2026; y++) for (const m of ['01', '07']) {
+    const us = 2.5 + (y - 2000) * 0.14;
+    for (const [iso, cur, name, k] of paises) {
+      const r = rng(`bm${iso}${y}${m}`)();
+      const usd = us * k * (0.85 + r * 0.3);
+      const tc = iso === 'USA' ? 1 : iso === 'ARG' ? Math.max(1, Math.exp((y - 2000) * 0.27)) : 1.5 + r;
+      filas.push(`${y}-${m}-01,${iso},${cur},${name},${(usd * tc).toFixed(2)},${tc.toFixed(4)},${usd.toFixed(4)},${(usd / us - 1).toFixed(5)}`);
+    }
+  }
+  return { __raw: filas.join('\n') + '\n', type: 'text/csv' };
+}
+
 const routes = [
+  [/^\/raw\.githubusercontent\.com\/TheEconomist\/big-mac-data\/master\/output-data\/big-mac-full-index\.csv$/, () => bigMacCsv()],
   [/^\/fred\.stlouisfed\.org\/graph\/fredgraph\.csv$/, () => fredCsv()],
   [/^\/ecos\.bok\.or\.kr\/api\/(StatisticTableList|StatisticItemList|StatisticSearch)\/[^/]+\/json\/kr\/\d+\/\d+\/?(.*)$/, (m) => ecos(m[1], m[2])],
   [/^\/www\.matteoiacoviello\.com\/gpr_files\/data_gpr_daily_recent\.xls$/, () => gpr()],

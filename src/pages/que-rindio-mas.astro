@@ -1,0 +1,85 @@
+---
+import Base from '../layouts/Base.astro';
+import LineChart from '../components/LineChart.astro';
+import StatTile from '../components/StatTile.astro';
+import { getRinde, PLAZOS } from '../lib/rinde';
+import { dmy, monthYear, pct } from '../lib/format';
+
+const r = await getRinde();
+const i1a = PLAZOS.findIndex((p) => p.id === '1a');
+const orden = [...r.instrumentos].sort((a, b) => (b.rend[i1a] ?? -Infinity) - (a.rend[i1a] ?? -Infinity));
+const ganador = orden[0];
+const inf1a = r.inflacion.rend[i1a];
+const pf = r.instrumentos.find((x) => x.id === 'pf');
+const blue = r.instrumentos.find((x) => x.id === 'blue');
+const clase = (v: number | null, k: number) => {
+  const inf = r.inflacion.rend[k];
+  if (v == null || inf == null) return 'num';
+  return `num ${v > inf ? 'gana' : 'pierde'}`;
+};
+// El gráfico muestra cuatro (hay cuatro colores): plazo fijo, blue, S&P 500 y UVA, que sigue a la inflación
+const enGrafico = ['pf', 'blue', 'spx', 'uva'];
+const curvas = enGrafico
+  .map((id) => r.instrumentos.find((x) => x.id === id))
+  .filter((x) => x && x.curva.length > 10)
+  .map((x, k) => ({ key: x!.id, label: x!.id === 'uva' ? 'UVA (inflación)' : x!.nombre, slot: k + 1, points: x!.curva }));
+---
+<Base title="¿Qué le ganó a la inflación? Plazo fijo, dólar, UVA, S&P 500 y oro" description="Cuánto rindió en pesos el plazo fijo, el dólar blue, MEP y oficial, la UVA, el S&P 500 y el oro en 1 mes, 3 y 6 meses, 1, 2 y 3 años, contra la inflación." crumbs={[{ label: 'Qué le ganó a la inflación', href: '/que-rindio-mas' }]}>
+  <section class="page-head">
+    <h1>¿Qué le ganó a la inflación?</h1>
+    <p class="lead">Cuánto rindió en pesos cada inversión simple, en distintos plazos, contra la inflación. Datos al {dmy(r.hasta)}.</p>
+  </section>
+
+  <div class="grid g-4">
+    {ganador && <StatTile label="Lo que más rindió en un año" note={ganador.nombre}>{pct(ganador.rend[i1a], 1)}</StatTile>}
+    <StatTile label="Inflación de los últimos 12 meses" note={`Hasta ${monthYear(r.inflacion.hastaMes)}`}>{pct(inf1a, 1)}</StatTile>
+    {pf && <StatTile label="Plazo fijo en un año" note="Renovado cada 30 días">{pct(pf.rend[i1a], 1)}</StatTile>}
+    {blue && <StatTile label="Dólar blue en un año" note="Suba del precio de venta">{pct(blue.rend[i1a], 1)}</StatTile>}
+  </div>
+
+  <section class="section card">
+    <h2 class="card-title">Rendimiento en pesos</h2>
+    <div class="tbl-wrap">
+      <table class="tbl tbl-rinde">
+        <caption class="visually-hidden">Rendimiento en pesos de cada inversión por plazo, contra la inflación</caption>
+        <thead>
+          <tr>
+            <th scope="col" style="text-align:left">Inversión</th>
+            {PLAZOS.map((p) => <th scope="col">{p.nombre}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {orden.map((x) => (
+            <tr>
+              <th scope="row" style="text-align:left"><b>{x.nombre}</b><br /><span class="muted" style="font-size:.8rem;font-weight:400">{x.detalle}</span></th>
+              {x.rend.map((v, k) => <td class={clase(v, k)}>{v == null ? '—' : pct(v, 1)}</td>)}
+            </tr>
+          ))}
+          <tr class="fila-inflacion">
+            <th scope="row" style="text-align:left"><b>Inflación</b><br /><span class="muted" style="font-size:.8rem;font-weight:400">IPC de los últimos meses publicados, hasta {monthYear(r.inflacion.hastaMes)}</span></th>
+            {r.inflacion.rend.map((v) => <td class="num"><b>{v == null ? '—' : pct(v, 1)}</b></td>)}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tbl-foot">Verde: le ganó a la inflación del mismo plazo; rojo: perdió. Ordenado por el rendimiento de un año. Sin comisiones ni impuestos.</p>
+  </section>
+
+  {curvas.length > 0 && (
+    <section class="section">
+      <LineChart
+        title="Qué pasó con $100 invertidos hace un año"
+        subtitle="Valor en pesos, día por día. La tabla de arriba tiene todas las inversiones."
+        label="Evolución de 100 pesos invertidos hace un año en cada instrumento"
+        series={curvas}
+        format="ars"
+        range="1a"
+        ranges={false}
+        area={false}
+        stats={false}
+      />
+    </section>
+  )}
+
+  <p class="tbl-foot">Fuentes: ArgentinaDatos y DolarApi (dólares e inflación), BCRA (tasa de plazo fijo y UVA), Yahoo Finance (S&P 500 y oro).</p>
+</Base>

@@ -618,7 +618,8 @@ main { padding-bottom: 48px; }
 .destacados { margin: 18px 0 22px; }
 .dest-tit { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-ink); }
 .dest-tit::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--accent) 35%, transparent); }
-.dest-grilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.dest-grilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 1100px) { .dest-grilla { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .dest {
   display: grid; gap: 4px; align-content: start; padding: 14px 16px 15px; border-radius: var(--radius-sm);
   border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
@@ -659,6 +660,15 @@ main { padding-bottom: 48px; }
 .cajon-dest h2 { color: var(--accent-ink); }
 .cajon-dest a { gap: 8px; border-color: color-mix(in srgb, var(--accent) 50%, transparent); background: color-mix(in srgb, var(--accent) 14%, transparent); font-weight: 600; }
 @media (min-width: 640px) { .cajon-dest { grid-column: 1 / -1; } .cajon-dest ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Qué le ganó a la inflación y dólar caro o barato */
+.tbl td.gana { color: var(--up); }
+.tbl td.pierde { color: var(--down); }
+.tbl tr.fila-inflacion th, .tbl tr.fila-inflacion td { border-top: 2px solid var(--border-strong); }
+.tbl tr.fila-resaltada th, .tbl tr.fila-resaltada td { background: var(--accent-wash); }
+.barra-celda { display: inline-block; vertical-align: middle; width: 70px; height: 6px; margin-right: 8px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.barra-celda i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+@media (max-width: 559px) { .barra-celda { display: none; } }
 
 /* Favoritos */
 button.fav, .tbl th button.fav {
