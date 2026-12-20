@@ -613,32 +613,51 @@ main { padding-bottom: 48px; }
   .res .delta { font-size: 0.8rem; }
 }
 
-/* Destacados: portada, submenú de la compu y cajón del celular (lib/menu.ts → DESTACADOS) */
-.destacados { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }
+/* Destacados: portada, submenú de la compu y cajón del celular (lib/menu.ts → DESTACADOS).
+   Son lo único del sitio con fondo de color de acento, para que se distingan del resto de las tarjetas. */
+.destacados { margin: 18px 0 22px; }
+.dest-tit { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-ink); }
+.dest-tit::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.dest-grilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .dest {
-  display: flex; gap: 12px; align-items: flex-start; padding: 13px 14px; border-radius: var(--radius-sm);
-  border: 1px solid var(--border); background: var(--surface); color: var(--text);
-  transition: border-color 0.15s ease, background 0.15s ease;
+  display: grid; gap: 4px; align-content: start; padding: 14px 16px 15px; border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface) 75%);
+  color: var(--text); transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
-.dest:hover { text-decoration: none; border-color: var(--accent); background: var(--accent-wash); }
-.dest-i { font-size: 1.45rem; line-height: 1; flex: none; margin-top: 1px; }
-.dest-x { display: grid; gap: 3px; min-width: 0; }
-.dest-x b { font-size: 0.95rem; font-weight: 680; }
-.dest-x span { font-size: 0.8rem; color: var(--muted); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dest:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 18%, transparent); }
+.dest-cab { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dest-cab b { font-size: 0.9rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dest-i { font-size: 1.2rem; line-height: 1; flex: none; }
+.dest-v { font-size: 1.55rem; font-weight: 750; line-height: 1.15; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.dest-n { font-size: 0.8rem; color: var(--muted); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 @media (max-width: 759px) {
-  .destacados { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; }
-  .dest { flex-direction: column; gap: 6px; padding: 11px 12px; }
-  .dest-i { font-size: 1.25rem; }
-  .dest-x b { font-size: 0.9rem; }
-  .dest-x span { font-size: 0.76rem; -webkit-line-clamp: 3; }
+  .destacados { margin: 0 0 18px; }
+  .dest-grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .dest { padding: 11px 12px 12px; }
+  .dest-cab { align-items: flex-start; }
+  .dest-cab b { font-size: 0.82rem; white-space: normal; line-height: 1.25; }
+  .dest-i { font-size: 1.05rem; }
+  .dest-v { font-size: 1.3rem; }
+  .dest-n { font-size: 0.74rem; }
 }
-.menu-dest > .menu-b { color: var(--accent-ink); font-weight: 650; }
-.menu-dest .menu-p { min-width: 330px; }
-.menu-dest .menu-p a { display: flex; gap: 10px; align-items: flex-start; white-space: normal; padding: 8px 10px; }
+/* En el menú de la compu, Destacados es un botón con fondo, no una pestaña más */
+.menu-dest > .menu-b {
+  gap: 6px; color: var(--accent-ink); font-weight: 650; border-radius: 999px; padding-inline: 12px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.menu-g.menu-dest > .menu-b:hover, .menu-g.menu-dest.open > .menu-b { background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--accent-ink); }
+@media (hover: hover) and (pointer: fine) { .menu-g.menu-dest:hover > .menu-b { background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--accent-ink); } }
+.dest-estrella { flex: none; }
+.menu-dest .menu-p { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; width: 560px; padding: 8px; }
+.menu-g.menu-dest.open > .menu-p { display: grid; }
+@media (hover: hover) and (pointer: fine) { .menu-g.menu-dest:hover > .menu-p { display: grid; } }
+.menu-dest .menu-p a { display: flex; gap: 10px; align-items: flex-start; white-space: normal; padding: 10px; border-radius: 8px; }
 .menu-dest .menu-p a b { display: block; font-weight: 620; }
-.menu-dest .menu-p a small { display: block; color: var(--muted); font-size: 0.78rem; line-height: 1.3; margin-top: 1px; }
-.md-i { font-size: 1.15rem; line-height: 1.2; flex: none; }
-.cajon-dest a { gap: 8px; border-color: var(--accent); background: var(--accent-wash); font-weight: 600; }
+.menu-dest .menu-p a small { display: block; color: var(--muted); font-size: 0.78rem; line-height: 1.3; margin-top: 2px; }
+.md-i { font-size: 1.2rem; line-height: 1.2; flex: none; }
+.cajon-dest h2 { color: var(--accent-ink); }
+.cajon-dest a { gap: 8px; border-color: color-mix(in srgb, var(--accent) 50%, transparent); background: color-mix(in srgb, var(--accent) 14%, transparent); font-weight: 600; }
 @media (min-width: 640px) { .cajon-dest { grid-column: 1 / -1; } .cajon-dest ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* Favoritos */

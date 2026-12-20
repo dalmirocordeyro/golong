@@ -27,7 +27,8 @@ export const MENU: GrupoMenu[] = [
       { href: '/dolar/mayorista', label: 'Dólar mayorista' },
       { href: '/brecha', label: 'Brecha cambiaria' },
       { href: '/dolar-futuro', label: 'Dólar futuro' },
-      { href: '/monedas', label: 'Otras monedas' },
+      { href: '/monedas', label: 'Euro, real y otras monedas' },
+      { href: '/herramientas/conversor', label: 'Conversor de monedas' },
     ],
   },
   {
@@ -37,7 +38,7 @@ export const MENU: GrupoMenu[] = [
       { href: '/acciones', label: 'Acciones' },
       { href: '/cedears', label: 'CEDEARs' },
       { href: '/adrs', label: 'ADRs' },
-      { href: '/obligaciones-negociables', label: 'Obligaciones negociables' },
+      { href: '/cripto', label: 'Cripto' },
     ],
   },
   {
@@ -46,8 +47,10 @@ export const MENU: GrupoMenu[] = [
     items: [
       { href: '/bonos', label: 'Bonos' },
       { href: '/letras', label: 'Letras y tasa fija' },
+      { href: '/obligaciones-negociables', label: 'Obligaciones negociables' },
       { href: '/cauciones', label: 'Cauciones' },
       { href: '/riesgo-pais', label: 'Riesgo país' },
+      { href: '/herramientas/carry-trade', label: 'Carry trade' },
     ],
   },
   {
@@ -55,6 +58,7 @@ export const MENU: GrupoMenu[] = [
     label: 'Economía',
     items: [
       { href: '/inflacion', label: 'Inflación' },
+      { href: '/herramientas/calculadora-inflacion', label: 'Calculadora de inflación' },
       { href: '/bcra', label: 'Datos BCRA' },
       { href: '/calendario', label: 'Calendario económico' },
     ],
@@ -63,8 +67,8 @@ export const MENU: GrupoMenu[] = [
     id: 'agro',
     label: 'Agro y energía',
     items: [
-      { href: '/agro', label: '🐄\u2009Kilo Vivo y Agro' },
-      { href: '/energia-mineria', label: '\u26CF\uFE0F Energía y minería' },
+      { href: '/agro', label: 'Kilo Vivo y Agro' },
+      { href: '/energia-mineria', label: 'Energía y minería' },
       { href: '/energia-mineria#combustibles', label: 'Nafta, gasoil y GNC' },
     ],
   },
@@ -72,22 +76,12 @@ export const MENU: GrupoMenu[] = [
     id: 'mundo',
     label: 'Mundo',
     items: [
-      { href: '/indicadores', label: '🌎 Indicadores globales' },
+      { href: '/indicadores', label: 'Indicadores globales' },
       { href: '/bolsas', label: 'Bolsas del mundo' },
       { href: '/monedas#mundo', label: 'Monedas del mundo' },
       { href: '/tasas', label: 'Tasas y bancos centrales' },
-      { href: '/conflictos', label: '🔥 Conflictos' },
-      { href: '/ram-chips', label: '💾 RAM y Chips' },
-      { href: '/cripto', label: 'Cripto' },
-    ],
-  },
-  {
-    id: 'herramientas',
-    label: 'Herramientas',
-    items: [
-      { href: '/herramientas/carry-trade', label: 'Carry trade' },
-      { href: '/herramientas/calculadora-inflacion', label: 'Calculadora de inflación' },
-      { href: '/herramientas/conversor', label: 'Conversor de monedas' },
+      { href: '/conflictos', label: 'Conflictos' },
+      { href: '/ram-chips', label: 'RAM y Chips' },
     ],
   },
 ];

@@ -1,0 +1,80 @@
+---
+// Tarjetas de las secciones destacadas (lib/menu.ts → DESTACADOS), cada una con un dato actual.
+// Si un dato no está disponible, la tarjeta muestra su descripción fija.
+import { DESTACADOS } from '../lib/menu';
+import { getSiteData } from '../lib/data';
+import { getIndicadores } from '../lib/indicadores';
+import { getAgro } from '../lib/agro';
+import { getChips } from '../lib/chips';
+import { EVENTOS } from '../content/calendario';
+import { liquidacion, metricas } from '../lib/bonos-calc';
+import { rendimiento } from '../lib/carry';
+import { arDateKey, num } from '../lib/format';
+
+const [data, { items }, agro, chips] = await Promise.all([getSiteData(), getIndicadores(), getAgro(), getChips()]);
+
+const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const diaCorto = (f: string) => `${DIAS[new Date(`${f}T12:00:00Z`).getUTCDay()]} ${f.slice(8, 10)}/${f.slice(5, 7)}`;
+const conSigno = (x: number) => `${x > 0 ? '+' : ''}${num(x, 1)}%`;
+
+interface Dato {
+  valor: string;
+  nota: string;
+}
+
+function dato(href: string): Dato | null {
+  try {
+    if (href === '/calendario') {
+      const hoy = arDateKey(new Date());
+      const prox = EVENTOS.filter((e) => e.fecha >= hoy).sort((a, b) => `${a.fecha}${a.hora ?? ''}`.localeCompare(`${b.fecha}${b.hora ?? ''}`))[0];
+      return prox ? { valor: diaCorto(prox.fecha), nota: prox.titulo } : null;
+    }
+    if (href === '/conflictos') {
+      const gpr = items.find((i) => i.id === 'gpr');
+      if (!gpr?.ultimo) return null;
+      return { valor: num(gpr.ultimo, 0), nota: `Riesgo geopolítico${gpr.var1m != null ? `, ${conSigno(gpr.var1m)} en el mes` : ''}` };
+    }
+    if (href === '/agro') {
+      const u = agro.inmag.at(-1);
+      return u ? { valor: `$${num(u[1], 0)}`, nota: 'Por kilo vivo, índice novillo de Cañuelas' } : null;
+    }
+    if (href === '/bonos') {
+      const gd30 = data.bonds.find((b) => b.symbol === 'GD30');
+      const m = gd30?.priceUsd ? metricas('GD30', gd30.priceUsd, liquidacion()) : null;
+      return m ? { valor: `${num(m.tir * 100, 1)}%`, nota: 'TIR del GD30, en dólares' } : null;
+    }
+    if (href === '/herramientas/carry-trade') {
+      const mejor = data.letras.map((l) => ({ l, r: rendimiento(l) })).filter((x) => x.r.dias > 20).sort((a, b) => b.r.tem - a.r.tem)[0];
+      return mejor ? { valor: `${num(mejor.r.tem * 100, 2)}%`, nota: `Mejor tasa mensual en pesos (${mejor.l.ticker})` } : null;
+    }
+    if (href === '/ram-chips') {
+      const p = chips.precios.find((i) => i.id === 'dram') ?? chips.precios.find((i) => i.id === 'ppi-chips');
+      if (p?.var1a == null) return null;
+      return { valor: conSigno(p.var1a), nota: p.id === 'dram' ? 'Precio de la DRAM en un año' : 'Precio de los chips en EE.UU. en un año' };
+    }
+  } catch {
+    /* sin dato: queda la descripción */
+  }
+  return null;
+}
+
+const tarjetas = DESTACADOS.map((x) => ({ ...x, dato: dato(x.href) }));
+---
+<section class="destacados" aria-labelledby="dest-t">
+  <h2 id="dest-t" class="dest-tit">Destacados</h2>
+  <div class="dest-grilla">
+    {tarjetas.map((x) => (
+      <a class="dest" href={x.href}>
+        <span class="dest-cab"><span class="dest-i" aria-hidden="true">{x.icono}</span><b>{x.titulo}</b></span>
+        {x.dato ? (
+          <>
+            <span class="dest-v">{x.dato.valor}</span>
+            <span class="dest-n">{x.dato.nota}</span>
+          </>
+        ) : (
+          <span class="dest-n">{x.texto}</span>
+        )}
+      </a>
+    ))}
+  </div>
+</section>
