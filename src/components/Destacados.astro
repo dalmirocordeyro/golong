@@ -9,12 +9,10 @@ import { getChips } from '../lib/chips';
 import { EVENTOS } from '../content/calendario';
 import { liquidacion, metricas } from '../lib/bonos-calc';
 import { rendimiento } from '../lib/carry';
-import { getDolarReal } from '../lib/dolar-real';
 import { getRinde, PLAZOS } from '../lib/rinde';
 import { arDateKey, num } from '../lib/format';
 
 const [data, { items }, agro, chips, rinde] = await Promise.all([getSiteData(), getIndicadores(), getAgro(), getChips(), getRinde()]);
-const real = await getDolarReal(data.dollars.blue.venta, data.dollars.oficial.venta);
 
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const diaCorto = (f: string) => `${DIAS[new Date(`${f}T12:00:00Z`).getUTCDay()]} ${f.slice(8, 10)}/${f.slice(5, 7)}`;
@@ -49,10 +47,6 @@ function dato(href: string): Dato | null {
     if (href === '/herramientas/carry-trade') {
       const mejor = data.letras.map((l) => ({ l, r: rendimiento(l) })).filter((x) => x.r.dias > 20).sort((a, b) => b.r.tem - a.r.tem)[0];
       return mejor ? { valor: `${num(mejor.r.tem * 100, 2)}%`, nota: `Mejor tasa mensual en pesos (${mejor.l.ticker})` } : null;
-    }
-    if (href === '/dolar-real') {
-      const b = real?.reales.find((r) => r.id === 'blue');
-      return b ? { valor: conSigno(b.vsPromedio), nota: `Blue hoy contra su promedio a precios de hoy desde ${b.desde.slice(0, 4)}` } : null;
     }
     if (href === '/que-rindio-mas') {
       const k = PLAZOS.findIndex((x) => x.id === '1a');

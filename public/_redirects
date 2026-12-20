@@ -1,2 +1,4 @@
 # La sección de plazo fijo se quitó: quien llegue a la dirección vieja va a la portada.
 /herramientas/plazo-fijo / 301
+# La página del dólar caro o barato se quitó.
+/dolar-real /dolar 301
