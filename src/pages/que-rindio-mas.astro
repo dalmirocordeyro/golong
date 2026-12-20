@@ -24,7 +24,7 @@ const curvas = enGrafico
   .filter((x) => x && x.curva.length > 10)
   .map((x, k) => ({ key: x!.id, label: x!.id === 'uva' ? 'UVA (inflación)' : x!.nombre, slot: k + 1, points: x!.curva }));
 ---
-<Base title="¿Qué le ganó a la inflación? Plazo fijo, dólar, UVA, S&P 500 y oro" description="Cuánto rindió en pesos el plazo fijo, el dólar blue, MEP y oficial, la UVA, el S&P 500 y el oro en 1 mes, 3 y 6 meses, 1, 2 y 3 años, contra la inflación." crumbs={[{ label: 'Qué le ganó a la inflación', href: '/que-rindio-mas' }]}>
+<Base title="¿Qué le ganó a la inflación? Plazo fijo, TAMAR, CER, dólar, S&P 500 y oro" description="Cuánto rindió en pesos el plazo fijo, la TAMAR, el CER, el dólar blue, MEP y oficial, la UVA, el S&P 500 y el oro en 1 mes, 3 y 6 meses, 1, 2 y 3 años, contra la inflación." crumbs={[{ label: 'Qué le ganó a la inflación', href: '/que-rindio-mas' }]}>
   <section class="page-head">
     <h1>¿Qué le ganó a la inflación?</h1>
     <p class="lead">Cuánto rindió en pesos cada inversión simple, en distintos plazos, contra la inflación. Datos al {dmy(r.hasta)}.</p>
@@ -81,5 +81,5 @@ const curvas = enGrafico
     </section>
   )}
 
-  <p class="tbl-foot">Fuentes: ArgentinaDatos y DolarApi (dólares e inflación), BCRA (tasa de plazo fijo y UVA), Yahoo Finance (S&P 500 y oro).</p>
+  <p class="tbl-foot">Fuentes: ArgentinaDatos y DolarApi (dólares e inflación), BCRA (tasas de plazo fijo y TAMAR, UVA y CER), Yahoo Finance (S&P 500 y oro).</p>
 </Base>

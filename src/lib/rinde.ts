@@ -2,6 +2,8 @@
 // - Dólar blue, oficial y MEP: precio de venta (ArgentinaDatos / DolarApi).
 // - Plazo fijo a 30 días: renovado cada 30 días a la tasa promedio publicada por el BCRA ese día.
 // - UVA: unidad que sigue a la inflación (BCRA); un plazo fijo UVA paga esto más una tasa chica.
+// - TAMAR: tasa de los depósitos grandes (BCRA), renovada cada 30 días; los bonos TAMAR pagan esto más un margen.
+// - CER: coeficiente que sigue a la inflación (BCRA); los bonos CER pagan esto más una tasa.
 // - S&P 500 y oro en pesos: su precio en dólares por el dólar CCL (lo que siguen los CEDEARs).
 // - Inflación: IPC de los últimos meses publicados.
 import { getSiteData } from './data';
@@ -100,6 +102,8 @@ export function getRinde(): Promise<Rinde> {
     const hace1a = restarMeses(hasta, 12);
     const tna = bcra.find((v) => v.id === 12)?.points ?? [];
     const uva = bcra.find((v) => v.id === 31)?.points ?? [];
+    const cer = bcra.find((v) => v.id === 30)?.points ?? [];
+    const tamar = bcra.find((v) => v.id === 44)?.points ?? [];
     const ccl = d.ccl.history;
     const spx = items.find((i) => i.id === 'spx')?.points ?? [];
     const oro = items.find((i) => i.id === 'oro')?.points ?? [];
@@ -109,19 +113,25 @@ export function getRinde(): Promise<Rinde> {
       { id: 'mep', nombre: 'Dólar MEP', detalle: 'Precio de venta', serie: d.mep.history },
       { id: 'oficial', nombre: 'Dólar oficial', detalle: 'Precio de venta en bancos', serie: d.oficial.history },
       { id: 'uva', nombre: 'UVA', detalle: 'Sigue a la inflación; base del plazo fijo UVA', serie: uva },
+      { id: 'cer', nombre: 'CER', detalle: 'Sigue a la inflación; base de los bonos CER', serie: cer },
       { id: 'spx', nombre: 'S&P 500 en pesos', detalle: 'Índice de EE.UU. por el dólar CCL', serie: producto(spx, ccl) },
       { id: 'oro', nombre: 'Oro en pesos', detalle: 'Onza en dólares por el dólar CCL', serie: producto(oro, ccl) },
     ];
     const instrumentos: Instrumento[] = [];
-    // Plazo fijo: se arma un índice distinto para cada plazo, porque depende del día en que se constituye
-    if (tna.length) {
+    // Plazo fijo y TAMAR: se arma un índice distinto para cada plazo, porque depende del día en que se constituye
+    const aTasa: { id: string; nombre: string; detalle: string; tna: Point[] }[] = [
+      { id: 'pf', nombre: 'Plazo fijo a 30 días', detalle: 'Renovado cada mes a la tasa promedio del BCRA', tna },
+      { id: 'tamar', nombre: 'Tasa TAMAR', detalle: 'Depósitos grandes renovados cada mes; base de los bonos TAMAR', tna: tamar },
+    ];
+    for (const t of aTasa) {
+      if (!t.tna.length) continue;
       instrumentos.push({
-        id: 'pf', nombre: 'Plazo fijo a 30 días', detalle: 'Renovado cada mes a la tasa promedio del BCRA',
+        id: t.id, nombre: t.nombre, detalle: t.detalle,
         rend: desdes.map((desde) => {
-          const p = plazoFijo(tna, desde, hasta);
+          const p = plazoFijo(t.tna, desde, hasta);
           return p?.length ? (p[p.length - 1][1] - 1) * 100 : null;
         }),
-        curva: (plazoFijo(tna, hace1a, hasta) ?? []).map(([f, v]) => [f, Math.round(v * 10000) / 100] as Point),
+        curva: (plazoFijo(t.tna, hace1a, hasta) ?? []).map(([f, v]) => [f, Math.round(v * 10000) / 100] as Point),
       });
     }
     for (const s of simples) {

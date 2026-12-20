@@ -24,7 +24,10 @@ const conSigno = (x: number) => `${x > 0 ? '+' : ''}${num(x, 1)}%`;
 const enLaRueda = (x: number | null | undefined) => (x != null ? `, ${conSigno(x)} en la última rueda` : '');
 /** Lista en castellano: "a, b y c". */
 const lista = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs.join(''));
-const CORTO: Record<string, string> = { pf: 'plazo fijo', blue: 'dólar blue', mep: 'MEP', oficial: 'oficial', uva: 'UVA', spx: 'S&P 500', oro: 'oro' };
+const CORTO: Record<string, string> = { pf: 'plazo fijo', tamar: 'TAMAR', blue: 'dólares', mep: 'dólares', oficial: 'dólares', uva: 'UVA', cer: 'CER', spx: 'S&P 500', oro: 'oro' };
+const GANADOR: Record<string, string> = {
+  pf: 'el plazo fijo', tamar: 'la TAMAR', blue: 'el dólar blue', mep: 'el dólar MEP', oficial: 'el dólar oficial', uva: 'la UVA', cer: 'el CER', spx: 'el S&P 500', oro: 'el oro',
+};
 
 interface Dato {
   valor: string;
@@ -59,8 +62,8 @@ function dato(href: string, titulo: string): Dato | null {
     if (href === '/que-rindio-mas') {
       const k = PLAZOS.findIndex((x) => x.id === '1a');
       const g = [...rinde.instrumentos].filter((x) => x.rend[k] != null).sort((a, b) => b.rend[k]! - a.rend[k]!)[0];
-      const comparados = lista(rinde.instrumentos.map((x) => CORTO[x.id] ?? x.nombre));
-      return g ? { valor: conSigno(g.rend[k]!), nota: `${g.nombre} fue lo que más rindió en un año, entre ${comparados}` } : null;
+      const comparados = lista([...new Set(rinde.instrumentos.map((x) => CORTO[x.id] ?? x.nombre))]);
+      return g ? { valor: conSigno(g.rend[k]!), nota: `En un año ganó ${GANADOR[g.id] ?? g.nombre}, entre ${comparados}` } : null;
     }
     if (href === '/riesgo-pais') {
       const r = data.riesgo;
