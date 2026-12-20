@@ -107,6 +107,7 @@ export const DESTACADOS: Destacado[] = [
   { href: '/acciones', icono: '\u{1F4CA}', titulo: 'Merval', texto: 'El índice de la bolsa porteña y las acciones que lo forman' },
   { href: '/bolsas', icono: '\u{1F5FD}', titulo: 'S&P 500', texto: 'Las 500 empresas más grandes de EE.UU.' },
   { href: '/bolsas', icono: '\u{1F4BB}', titulo: 'Nasdaq', texto: 'El índice de las tecnológicas de EE.UU.' },
+  { href: '/tasas', icono: '\u{1F4DC}', titulo: 'Bono a 10 años de EE.UU.', texto: 'Tasa del bono del Tesoro norteamericano, la referencia del mundo' },
 ];
 
 /** Ruta sin ".html" ni barra final. */
