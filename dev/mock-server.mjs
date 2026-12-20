@@ -392,18 +392,18 @@ function gpr() {
   return { __raw: XLSX.write(wb, { type: 'buffer', bookType: 'biff8' }), type: 'application/vnd.ms-excel' };
 }
 
-// BLS: inflación de EE.UU. y precios al productor de chips (JSON, pedido POST con años).
+// BLS: precios al productor de chips (JSON, pedido POST con años).
 function blsJson(body) {
   const pedido = JSON.parse(body || '{}');
   const desde = Number(pedido.startyear), hasta = Number(pedido.endyear);
   const series = (pedido.seriesid || []).map((id) => {
     const r = rng('bls' + id);
-    let v = id === 'CUSR0000SA0' ? 215 : 58;
+    let v = 58;
     const data = [];
     for (let a = 2010; a <= 2026; a++) for (let m = 1; m <= 12; m++) {
       const d = `${a}-${String(m).padStart(2, '0')}`;
       if (d > TAIL_END.slice(0, 7)) break;
-      v *= 1 + (id === 'CUSR0000SA0' ? 0.0022 : 0) + (r() - 0.5) * 0.01;
+      v *= 1 + (r() - 0.5) * 0.01;
       if (a >= desde && a <= hasta) data.unshift({ year: String(a), period: `M${String(m).padStart(2, '0')}`, value: v.toFixed(3) });
     }
     return { seriesID: id, data };

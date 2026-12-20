@@ -1,16 +1,14 @@
 // Datos oficiales de EE.UU. que no piden clave:
-// - BLS (Oficina de Estadísticas Laborales): inflación y precios al productor, por su API pública.
+// - BLS (Oficina de Estadísticas Laborales): precios al productor de chips, por su API pública.
 // - Departamento del Tesoro: curva de rendimientos diaria, en CSV.
 // Antes se bajaban de FRED, que desde diciembre de 2026 pide una clave para descargar datos.
 import { fetchJSON, fetchText } from './upstream';
 import type { Point } from './types';
 
-/** Inflación de EE.UU. (IPC de consumidores urbanos, desestacionalizado). Es la serie CPIAUCSL de FRED. */
-export const BLS_IPC = 'CUSR0000SA0';
 /** Precios al productor de semiconductores y componentes electrónicos. Es la serie PCU33443344 de FRED. */
 export const BLS_CHIPS = 'PCU3344--3344--';
 
-const BLS_DESDE = 2010;
+const BLS_DESDE = 2016;
 
 interface RespuestaBls {
   status: string;
@@ -18,7 +16,7 @@ interface RespuestaBls {
   Results?: { series: { seriesID: string; data: { year: string; period: string; value: string }[] }[] };
 }
 
-/** Series mensuales del BLS desde 2010, con fecha AAAA-MM-01. Sin clave, la API da hasta 10 años por pedido. */
+/** Series mensuales del BLS desde 2016, con fecha AAAA-MM-01. Sin clave, la API da hasta 10 años por pedido. */
 async function descargarBls(series: string[]): Promise<Map<string, Point[]>> {
   const out = new Map<string, Point[]>(series.map((s) => [s, []]));
   const hasta = new Date().getUTCFullYear();
@@ -43,11 +41,10 @@ async function descargarBls(series: string[]): Promise<Map<string, Point[]>> {
   return out;
 }
 
-// Las dos series van en el mismo pedido: la API sin clave tiene un tope de pedidos por día.
 let memoBls: Promise<Map<string, Point[]>> | null = null;
 
-export async function bls(serie: typeof BLS_IPC | typeof BLS_CHIPS): Promise<Point[]> {
-  memoBls ??= descargarBls([BLS_IPC, BLS_CHIPS]);
+export async function bls(serie: typeof BLS_CHIPS): Promise<Point[]> {
+  memoBls ??= descargarBls([BLS_CHIPS]);
   const p = (await memoBls).get(serie) ?? [];
   if (p.length < 24) throw new Error(`BLS ${serie}: pocos datos`);
   return p;
