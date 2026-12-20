@@ -30,6 +30,8 @@ export function normalizeCrypto(rows: CgRow[]): Crypto[] {
 // Cauciones de BYMA (open.bymadata.com.ar, gratuito y con demora). Acepta pedidos desde el navegador.
 export const BYMA_CAUCIONES_URL = 'https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/cauciones';
 export const BYMA_CAUCIONES_BODY = JSON.stringify({ excludeZeroPxAndQty: true, T2: true, T1: false, T0: false });
+// Índices de la bolsa: MSCI Merval y MSCI BYMA General (desde el 19/10/2026 los calcula MSCI).
+export const BYMA_INDICES_URL = 'https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/index-price';
 
 export interface BymaCaucion {
   underlyingSymbol: string; daysToMaturity: number; maturityDate: string; trade: number; closingPrice: number;

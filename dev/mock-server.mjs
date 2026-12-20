@@ -506,6 +506,10 @@ const routes = [
   [/^\/apicem\.matbarofex\.com\.ar\/api\/v2\/market-position-data$/, () => a3Posiciones()],
   [/^\/mercados\.ambito\.com\/riesgopais\/variacion$/, () => ambitoRiesgo()],
   [/^\/open\.bymadata\.com\.ar\/vanoms-be-core\/rest\/api\/bymadata\/free\/cauciones$/, () => bymaCauciones()],
+  [/^\/open\.bymadata\.com\.ar\/vanoms-be-core\/rest\/api\/bymadata\/free\/index-price$/, () => ({ data: [
+    { symbol: 'GMSCI', description: 'MSCI BYMA General', price: 89686.05, previousClosingPrice: 88054.85 },
+    { symbol: 'MMSCI', description: 'MSCI MERVAL', price: 93080.29, previousClosingPrice: 91019.3 },
+  ] })],
   [/^\/query1\.finance\.yahoo\.com\/v8\/finance\/chart\/([A-Za-z0-9.\-%^=]+)$/, (m) => yahooChart(decodeURIComponent(m[1]))],
   [/^\/dolarapi\.com\/v1\/dolares$/, () => fx.dol],
   [/^\/dolarapi\.com\/v1\/cotizaciones$/, () => fx.cot],

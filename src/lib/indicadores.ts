@@ -56,6 +56,7 @@ function definiciones(): Def[] {
     { id: 'tasa10-fut', nombre: 'Bono a 10 años, futuro', detalle: 'T-Note (CBOT) · precio: se mueve al revés que la tasa', grupo: 'macro', yahoo: 'ZN=F', format: 'num' },
     { id: 'spx', nombre: 'S&P 500', detalle: 'Índice', grupo: 'indices', yahoo: '^GSPC', format: 'num' },
     { id: 'spx-fut', nombre: 'S&P 500, futuro', detalle: 'E-mini (CME)', grupo: 'indices', yahoo: 'ES=F', format: 'num' },
+    { id: 'nasdaq', nombre: 'Nasdaq', detalle: 'Índice compuesto', grupo: 'indices', yahoo: '^IXIC', format: 'num' },
     { id: 'qqq', nombre: 'QQQ', detalle: 'ETF del Nasdaq 100', grupo: 'indices', yahoo: 'QQQ', format: 'usd' },
     { id: 'ndx-fut', nombre: 'Nasdaq 100, futuro', detalle: 'E-mini (CME)', grupo: 'indices', yahoo: 'NQ=F', format: 'num' },
     { id: 'dow', nombre: 'Dow Jones', detalle: 'Índice', grupo: 'indices', yahoo: '^DJI', format: 'num' },

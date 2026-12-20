@@ -6,7 +6,7 @@ import { LETRAS, LETRA_INFO } from '../content/letras';
 import { clasePesos, vtoPesos } from './pesos';
 import { arDateKey } from './format';
 import { compactHistory, lastBefore } from './series';
-import { AMBITO_RIESGO_URL, BYMA_CAUCIONES_BODY, BYMA_CAUCIONES_URL, COINGECKO_URL, normalizeCauciones, normalizeCrypto, parseAmbitoRiesgo, type BymaCaucion, type CgRow } from './sources-client';
+import { AMBITO_RIESGO_URL, BYMA_CAUCIONES_BODY, BYMA_CAUCIONES_URL, BYMA_INDICES_URL, COINGECKO_URL, normalizeCauciones, normalizeCrypto, parseAmbitoRiesgo, type BymaCaucion, type CgRow } from './sources-client';
 import type { Bond, Caucion, ComprasBcra, Crypto, Dollar, DollarSlug, FuturoDolar, Futuros, FxRate, Inflacion, Letra, Point, Quote, Riesgo } from './types';
 
 // ── DolarApi.com + ArgentinaDatos (historial) ───────────────
@@ -309,6 +309,20 @@ export async function fetchCauciones(): Promise<Caucion[]> {
   const c = normalizeCauciones(Array.isArray(rows) ? rows : []);
   if (!c.length) throw new Error('BYMA: no hay cauciones operadas');
   return c;
+}
+
+/** Último valor del Merval y su variación contra el cierre anterior, en %. */
+export async function fetchMerval(): Promise<{ valor: number; variacion: number | null }> {
+  const r = await fetchJSON<{ data?: { symbol: string; description: string; price: number; previousClosingPrice: number }[] }>(BYMA_INDICES_URL, {
+    method: 'POST',
+    body: '{}',
+    headers: { 'content-type': 'application/json' },
+    timeoutMs: 15000,
+    retries: 1,
+  });
+  const m = (r.data ?? []).find((d) => /merval/i.test(d.description) && !/general/i.test(d.description));
+  if (!m?.price) throw new Error('BYMA: no está el Merval');
+  return { valor: m.price, variacion: m.previousClosingPrice ? (m.price / m.previousClosingPrice - 1) * 100 : null };
 }
 
 // Futuros de dólar de A3 Mercados (ex Matba Rofex), desde su Centro de Estadísticas de Mercado.

@@ -7,13 +7,13 @@ import { dmy } from '../lib/format';
 
 const { items } = await getIndicadores();
 const por = (ids: string[]) => ids.map((id) => items.find((i) => i.id === id)).filter((i) => !!i);
-const america = por(['bovespa', 'ipc-mx', 'spx', 'dow', 'qqq']);
+const america = por(['bovespa', 'ipc-mx', 'spx', 'nasdaq', 'dow', 'qqq']);
 const europa = por(['stoxx50', 'dax', 'ftse', 'cac', 'ibex']);
 const asia = por(['nikkei', 'hsi', 'shanghai', 'kospi', 'sensex', 'eem']);
 const todas = [...america, ...europa, ...asia];
 const NY: [string, string] = ['America/New_York', '09:30-16:00'];
 const horario: Record<string, [string, string]> = {
-  bovespa: ['America/Sao_Paulo', '10:00-17:00'], 'ipc-mx': ['America/Mexico_City', '08:30-15:00'], spx: NY, dow: NY, qqq: NY, eem: NY,
+  bovespa: ['America/Sao_Paulo', '10:00-17:00'], 'ipc-mx': ['America/Mexico_City', '08:30-15:00'], spx: NY, nasdaq: NY, dow: NY, qqq: NY, eem: NY,
   stoxx50: ['Europe/Berlin', '09:00-17:30'], dax: ['Europe/Berlin', '09:00-17:30'], ftse: ['Europe/London', '08:00-16:30'], cac: ['Europe/Paris', '09:00-17:30'], ibex: ['Europe/Madrid', '09:00-17:30'],
   nikkei: ['Asia/Tokyo', '09:00-15:30'], hsi: ['Asia/Hong_Kong', '09:30-16:00'], shanghai: ['Asia/Shanghai', '09:30-15:00'], kospi: ['Asia/Seoul', '09:00-15:30'], sensex: ['Asia/Kolkata', '09:15-15:30'],
 };

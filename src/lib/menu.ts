@@ -99,10 +99,14 @@ export const DESTACADOS: Destacado[] = [
   { href: '/calendario', icono: '\u{1F4C5}', titulo: 'Calendario económico', texto: 'INDEC, Fed, BCE, pagos de bonos y vencimientos, en hora argentina' },
   { href: '/conflictos', icono: '\u{1F525}', titulo: 'Conflictos', texto: 'Riesgo geopolítico, rutas marítimas y precios que mueven las guerras' },
   { href: '/agro', icono: '\u{1F404}', titulo: 'Kilo Vivo y Agro', texto: 'Hacienda en Cañuelas y granos en Rosario y Chicago' },
+  { href: '/riesgo-pais', icono: '\u{1F4C9}', titulo: 'Riesgo país', texto: 'Puntos básicos sobre los bonos de EE.UU., según JP Morgan' },
   { href: '/que-rindio-mas', icono: '\u{1F3C6}', titulo: 'Qué le ganó a la inflación', texto: 'Plazo fijo, dólar, UVA, S&P 500 y oro contra la inflación' },
   { href: '/bonos', icono: '\u{1F4C8}', titulo: 'Bonos', texto: 'TIR, duration, paridad y curva de los soberanos, en vivo' },
   { href: '/herramientas/carry-trade', icono: '\u{1F9EE}', titulo: 'Carry trade', texto: 'Rendimiento de cada letra y dólar MEP de equilibrio' },
   { href: '/ram-chips', icono: '\u{1F4BE}', titulo: 'RAM y Chips', texto: 'Precio de la memoria y acciones de los fabricantes' },
+  { href: '/acciones', icono: '\u{1F4CA}', titulo: 'Merval', texto: 'El índice de la bolsa porteña y las acciones que lo forman' },
+  { href: '/bolsas', icono: '\u{1F5FD}', titulo: 'S&P 500', texto: 'Las 500 empresas más grandes de EE.UU.' },
+  { href: '/bolsas', icono: '\u{1F4BB}', titulo: 'Nasdaq', texto: 'El índice de las tecnológicas de EE.UU.' },
 ];
 
 /** Ruta sin ".html" ni barra final. */

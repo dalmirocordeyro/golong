@@ -10,20 +10,28 @@ import { EVENTOS } from '../content/calendario';
 import { liquidacion, metricas } from '../lib/bonos-calc';
 import { rendimiento } from '../lib/carry';
 import { getRinde, PLAZOS } from '../lib/rinde';
+import { fetchMerval } from '../lib/sources';
 import { arDateKey, num } from '../lib/format';
 
-const [data, { items }, agro, chips, rinde] = await Promise.all([getSiteData(), getIndicadores(), getAgro(), getChips(), getRinde()]);
+const [data, { items }, agro, chips, rinde, merval] = await Promise.all([
+  getSiteData(), getIndicadores(), getAgro(), getChips(), getRinde(),
+  fetchMerval().catch((e) => (console.warn(`[destacados] ${(e as Error).message}`), null)),
+]);
 
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const diaCorto = (f: string) => `${DIAS[new Date(`${f}T12:00:00Z`).getUTCDay()]} ${f.slice(8, 10)}/${f.slice(5, 7)}`;
 const conSigno = (x: number) => `${x > 0 ? '+' : ''}${num(x, 1)}%`;
+const enLaRueda = (x: number | null | undefined) => (x != null ? `, ${conSigno(x)} en la última rueda` : '');
+/** Lista en castellano: "a, b y c". */
+const lista = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs.join(''));
+const CORTO: Record<string, string> = { pf: 'plazo fijo', blue: 'dólar blue', mep: 'MEP', oficial: 'oficial', uva: 'UVA', spx: 'S&P 500', oro: 'oro' };
 
 interface Dato {
   valor: string;
   nota: string;
 }
 
-function dato(href: string): Dato | null {
+function dato(href: string, titulo: string): Dato | null {
   try {
     if (href === '/calendario') {
       const hoy = arDateKey(new Date());
@@ -51,7 +59,22 @@ function dato(href: string): Dato | null {
     if (href === '/que-rindio-mas') {
       const k = PLAZOS.findIndex((x) => x.id === '1a');
       const g = [...rinde.instrumentos].filter((x) => x.rend[k] != null).sort((a, b) => b.rend[k]! - a.rend[k]!)[0];
-      return g ? { valor: conSigno(g.rend[k]!), nota: `${g.nombre}, lo que más rindió en un año` } : null;
+      const comparados = lista(rinde.instrumentos.map((x) => CORTO[x.id] ?? x.nombre));
+      return g ? { valor: conSigno(g.rend[k]!), nota: `${g.nombre} fue lo que más rindió en un año, entre ${comparados}` } : null;
+    }
+    if (href === '/riesgo-pais') {
+      const r = data.riesgo;
+      if (!r?.valor) return null;
+      const dif = r.varPts != null ? `, ${r.varPts > 0 ? '+' : ''}${num(r.varPts, 0)} en la última rueda` : '';
+      return { valor: num(r.valor, 0), nota: `Puntos básicos${dif}` };
+    }
+    if (href === '/acciones') {
+      return merval ? { valor: num(merval.valor, 0), nota: `MSCI Merval${enLaRueda(merval.variacion)}` } : null;
+    }
+    if (href === '/bolsas') {
+      const i = items.find((x) => x.id === (titulo === 'Nasdaq' ? 'nasdaq' : 'spx'));
+      if (!i?.ultimo) return null;
+      return { valor: num(i.ultimo, 0), nota: `${i.id === 'spx' ? 'Wall Street' : 'Tecnológicas de EE.UU.'}${enLaRueda(i.var1d)}` };
     }
     if (href === '/ram-chips') {
       const p = chips.precios.find((i) => i.id === 'dram') ?? chips.precios.find((i) => i.id === 'ppi-chips');
@@ -64,7 +87,7 @@ function dato(href: string): Dato | null {
   return null;
 }
 
-const tarjetas = DESTACADOS.map((x) => ({ ...x, dato: dato(x.href) }));
+const tarjetas = DESTACADOS.map((x) => ({ ...x, dato: dato(x.href, x.titulo) }));
 ---
 <section class="destacados" aria-labelledby="dest-t">
   <h2 id="dest-t" class="dest-tit">Destacados</h2>
