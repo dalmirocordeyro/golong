@@ -620,6 +620,8 @@ main { padding-bottom: 48px; }
 .dest-tit::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--accent) 35%, transparent); }
 .dest-grilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (min-width: 1100px) { .dest-grilla { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Con un número impar de tarjetas, la última ocupa dos columnas para no dejar un hueco. */
+.dest-grilla > .dest:last-child:nth-child(odd) { grid-column: span 2; }
 .dest {
   display: grid; gap: 4px; align-content: start; padding: 14px 16px 15px; border-radius: var(--radius-sm);
   border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
