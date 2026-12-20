@@ -24,25 +24,8 @@ export function fetchBytes(url: string, opts: FetchOpts = {}): Promise<Uint8Arra
 }
 
 /** Igual que fetchJSON, para respuestas de texto (CSV). */
-export async function fetchText(url: string, opts: FetchOpts = {}): Promise<string> {
-  const leer = (res: Response) => res.text();
-  try {
-    return await request(url, opts, 'text/csv, text/plain, */*', leer);
-  } catch (e) {
-    const alt = MOCK ? null : desvio(url);
-    if (!alt) throw e;
-    console.warn(`[upstream] ${(e as Error).message}; pruebo por el Worker del sitio.`);
-    return request(alt, { ...opts, retries: 1 }, 'text/csv, text/plain, */*', leer);
-  }
-}
-
-/**
- * FRED rechaza los pedidos que salen de GitHub desde diciembre de 2026: si el pedido directo falla,
- * se hace a través del Worker del sitio (/api/fred, ver worker/index.js), que sale desde Cloudflare.
- */
-function desvio(url: string): string | null {
-  const m = url.match(/^https:\/\/fred\.stlouisfed\.org\/graph\/fredgraph\.csv\?(.*)$/);
-  return m ? `${(process.env.SITE_URL || 'https://dolarahora.com.ar').replace(/\/$/, '')}/api/fred?${m[1]}` : null;
+export function fetchText(url: string, opts: FetchOpts = {}): Promise<string> {
+  return request(url, opts, 'text/csv, text/plain, */*', (res) => res.text());
 }
 
 async function request<T>(url: string, { timeoutMs = 20000, retries = 2, headers = {}, method = 'GET', body }: FetchOpts, accept: string, read: (res: Response) => Promise<T>): Promise<T> {

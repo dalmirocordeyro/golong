@@ -392,17 +392,59 @@ function gpr() {
   return { __raw: XLSX.write(wb, { type: 'buffer', bookType: 'biff8' }), type: 'application/vnd.ms-excel' };
 }
 
-// FRED: precios al productor de semiconductores (CSV mensual).
-function fredCsv() {
-  const r = rng('fred');
-  const filas = ['observation_date,PCU33443344'];
-  let v = 58;
-  for (let i = 130; i >= 2; i--) {
-    const d = addDays(TAIL_END, -i * 30.4).slice(0, 7) + '-01';
-    v = v * (1 + (r() - 0.5) * 0.01 + (i < 14 ? 0.022 : 0));
-    filas.push(`${d},${v.toFixed(3)}`);
+// BLS: inflación de EE.UU. y precios al productor de chips (JSON, pedido POST con años).
+function blsJson(body) {
+  const pedido = JSON.parse(body || '{}');
+  const desde = Number(pedido.startyear), hasta = Number(pedido.endyear);
+  const series = (pedido.seriesid || []).map((id) => {
+    const r = rng('bls' + id);
+    let v = id === 'CUSR0000SA0' ? 215 : 58;
+    const data = [];
+    for (let a = 2010; a <= 2026; a++) for (let m = 1; m <= 12; m++) {
+      const d = `${a}-${String(m).padStart(2, '0')}`;
+      if (d > TAIL_END.slice(0, 7)) break;
+      v *= 1 + (id === 'CUSR0000SA0' ? 0.0022 : 0) + (r() - 0.5) * 0.01;
+      if (a >= desde && a <= hasta) data.unshift({ year: String(a), period: `M${String(m).padStart(2, '0')}`, value: v.toFixed(3) });
+    }
+    return { seriesID: id, data };
+  });
+  return { status: 'REQUEST_SUCCEEDED', message: [], Results: { series } };
+}
+
+// Departamento del Tesoro: curva de rendimientos diaria de un año (CSV, más reciente primero).
+function tesoroCsv(anio) {
+  const cols = ['1 Mo', '1.5 Month', '2 Mo', '3 Mo', '4 Mo', '6 Mo', '1 Yr', '2 Yr', '3 Yr', '5 Yr', '7 Yr', '10 Yr', '20 Yr', '30 Yr'];
+  const base = [4.3, 4.3, 4.28, 4.25, 4.2, 4.1, 3.95, 3.7, 3.65, 3.7, 3.85, 4.05, 4.5, 4.6];
+  const filas = [];
+  for (let d = `${anio}-01-02`; d <= `${anio}-12-31` && d <= TAIL_END; d = addDays(d, 1)) {
+    const dia = new Date(d + 'T12:00:00Z').getUTCDay();
+    if (dia === 0 || dia === 6) continue;
+    const k = (Date.parse(d) - Date.parse('2025-01-01')) / 864e5 / 365;
+    filas.unshift([`${d.slice(5, 7)}/${d.slice(8, 10)}/${d.slice(0, 4)}`, ...base.map((b, i) => (b - k * (0.6 - i * 0.03)).toFixed(2))].join(','));
   }
-  return { __raw: filas.join('\n') + '\n', type: 'text/csv' };
+  return { __raw: ['Date,' + cols.map((c) => `"${c}"`).join(','), ...filas].join('\n') + '\n', type: 'text/csv' };
+}
+
+// Banco Mundial: página con el enlace a la planilla y la planilla mensual de precios (Pink Sheet).
+function bancoMundialPagina() {
+  return { __raw: '<a href="https://thedocs.worldbank.org/en/doc/x-0050012026/related/CMO-Historical-Data-Monthly.xlsx">Monthly prices</a>', type: 'text/html' };
+}
+function bancoMundialPlanilla() {
+  const r = rng('bancomundial');
+  const filas = [['World Bank Commodity Price Data (The Pink Sheet)'], ['Monthly prices in nominal US dollars, 1960 to present'], [], [],
+    ['', 'Crude oil, average', 'Coal, Australian', 'Liquefied natural gas, Japan', 'Iron ore, cfr spot'],
+    ['', '($/bbl)', '($/mt)', '($/mmbtu)', '($/dmtu)'],
+    ['', 'CRUDE_PETRO', 'COAL_AUS', 'NGAS_JP', 'IRON_ORE']];
+  const v = [70, 130, 11, 105];
+  for (let a = 2014; a <= 2026; a++) for (let m = 1; m <= 12; m++) {
+    const d = `${a}-${String(m).padStart(2, '0')}`;
+    if (d >= TAIL_END.slice(0, 7)) break;
+    filas.push([`${a}M${String(m).padStart(2, '0')}`, ...v.map((x, i) => (v[i] = x * (1 + (r() - 0.5) * 0.08)))]);
+  }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Notes']]), 'AFOSHEET');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(filas), 'Monthly Prices');
+  return { __raw: XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }), type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
 }
 
 // Banco de Corea (ECOS): cuadros, ítems y series mensuales con nombres en coreano.
@@ -469,7 +511,10 @@ function bigMacCsv() {
 
 const routes = [
   [/^\/raw\.githubusercontent\.com\/TheEconomist\/big-mac-data\/master\/output-data\/big-mac-full-index\.csv$/, () => bigMacCsv()],
-  [/^\/fred\.stlouisfed\.org\/graph\/fredgraph\.csv$/, () => fredCsv()],
+  [/^\/api\.bls\.gov\/publicAPI\/v1\/timeseries\/data\/$/, (m, url, body) => blsJson(body)],
+  [/^\/home\.treasury\.gov\/resource-center\/data-chart-center\/interest-rates\/daily-treasury-rates\.csv\/(\d{4})\/all$/, (m) => tesoroCsv(Number(m[1]))],
+  [/^\/www\.worldbank\.org\/en\/research\/commodity-markets$/, () => bancoMundialPagina()],
+  [/^\/thedocs\.worldbank\.org\/en\/doc\/[^/]+\/related\/CMO-Historical-Data-Monthly\.xlsx$/, () => bancoMundialPlanilla()],
   [/^\/ecos\.bok\.or\.kr\/api\/(StatisticTableList|StatisticItemList|StatisticSearch)\/[^/]+\/json\/kr\/\d+\/\d+\/?(.*)$/, (m) => ecos(m[1], m[2])],
   [/^\/www\.matteoiacoviello\.com\/gpr_files\/data_gpr_daily_recent\.xls$/, () => gpr()],
   [/^\/www\.cboe\.com\/us\/futures\/market_statistics\/settlement\/csv$/, () => cboeSettlement()],

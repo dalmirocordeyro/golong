@@ -1,11 +1,12 @@
 // Datos del mundo que no salen de Yahoo:
 // - Tasas de referencia de los bancos centrales: BIS (Banco de Pagos Internacionales), serie WS_CBPOL.
-// - Curva de rendimientos del Tesoro de EE.UU.: FRED (Reserva Federal de St. Louis), series DGS*.
+// - Curva de rendimientos del Tesoro de EE.UU.: Departamento del Tesoro (ver src/lib/eeuu.ts).
 // - Cotización de otras monedas contra el peso: BCRA, API de estadísticas cambiarias.
 // Se guardan en .cache y se reusan si una fuente no responde.
 import { mkdir } from 'node:fs/promises';
 import { fetchJSON, fetchText } from './upstream';
 import { conCacheDiaria } from './indicadores';
+import { curvaTesoro } from './eeuu';
 import { addDays, lastBefore } from './series';
 import type { Point } from './types';
 
@@ -99,15 +100,15 @@ async function descargarBancos(): Promise<TasaBanco[]> {
 
 // ───────────── Curva del Tesoro de EE.UU. ─────────────
 
-export const PLAZOS_TESORO: { serie: string; nombre: string; anios: number }[] = [
-  { serie: 'DGS1MO', nombre: '1 mes', anios: 1 / 12 },
-  { serie: 'DGS3MO', nombre: '3 meses', anios: 0.25 },
-  { serie: 'DGS6MO', nombre: '6 meses', anios: 0.5 },
-  { serie: 'DGS1', nombre: '1 año', anios: 1 },
-  { serie: 'DGS2', nombre: '2 años', anios: 2 },
-  { serie: 'DGS5', nombre: '5 años', anios: 5 },
-  { serie: 'DGS10', nombre: '10 años', anios: 10 },
-  { serie: 'DGS30', nombre: '30 años', anios: 30 },
+export const PLAZOS_TESORO: { columna: string; nombre: string; anios: number }[] = [
+  { columna: '1 Mo', nombre: '1 mes', anios: 1 / 12 },
+  { columna: '3 Mo', nombre: '3 meses', anios: 0.25 },
+  { columna: '6 Mo', nombre: '6 meses', anios: 0.5 },
+  { columna: '1 Yr', nombre: '1 año', anios: 1 },
+  { columna: '2 Yr', nombre: '2 años', anios: 2 },
+  { columna: '5 Yr', nombre: '5 años', anios: 5 },
+  { columna: '10 Yr', nombre: '10 años', anios: 10 },
+  { columna: '30 Yr', nombre: '30 años', anios: 30 },
 ];
 
 export interface PuntoTesoro {
@@ -120,19 +121,16 @@ export interface PuntoTesoro {
 }
 
 async function descargarTesoro(): Promise<PuntoTesoro[]> {
-  const desde = addDays(hoy(), -400);
+  const anio = new Date().getUTCFullYear();
+  const dias = await curvaTesoro([anio - 1, anio]);
   const out: PuntoTesoro[] = [];
   for (const p of PLAZOS_TESORO) {
-    const t = await fetchText(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${p.serie}&cosd=${desde}`, { timeoutMs: 20000, retries: 1 });
-    const pts: Point[] = csv(t)
-      .slice(1)
-      .map((f) => [f[0], Number(f[1])] as Point)
-      .filter(([d, v]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(v) && v > 0);
+    const pts: Point[] = dias.flatMap((d) => (d.tasas[p.columna] > 0 ? [[d.fecha, d.tasas[p.columna]] as Point] : []));
     if (!pts.length) continue;
     const [fecha, tasa] = pts[pts.length - 1];
     out.push({ nombre: p.nombre, anios: p.anios, tasa, fecha, antes: lastBefore(pts, addDays(fecha, -365))?.[1] ?? null });
   }
-  if (out.length < 5) throw new Error('FRED: faltan plazos');
+  if (out.length < 5) throw new Error('Tesoro: faltan plazos');
   return out;
 }
 

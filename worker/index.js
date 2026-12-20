@@ -14,7 +14,6 @@
 // /api/historia?t=AL30D&c=bonds|stocks → cierres diarios de los últimos 5 años en data912: { t, p: [[fecha, cierre], ...] }. Una hora de caché.
 //
 // /api/combustibles → precios en surtidor por producto y provincia (ver más abajo).
-// /api/fred?id=SERIE&cosd=AAAA-MM-DD → CSV de FRED tal cual (ver más abajo).
 // /api/agro → última rueda del Mercado Agroganadero (kilo vivo por categoría, INMAG, IGMAG) y pizarra de granos
 // de Rosario: { t, hacienda, pizarra }. Cinco minutos de caché. Los lectores están en src/lib/agro-fuentes.ts.
 //
@@ -45,7 +44,6 @@ export default {
     if (url.pathname === '/api/agro') return agro(ctx);
     if (url.pathname === '/api/bcra') return bcra(url, ctx);
     if (url.pathname === '/api/combustibles') return combustibles(ctx);
-    if (url.pathname === '/api/fred') return fred(url, ctx);
     const res = await env.ASSETS.fetch(request);
     if (request.method === 'GET' && !url.pathname.startsWith('/api/') && (res.headers.get('content-type') || '').includes('text/html')) {
       ctx.waitUntil(registrarVisita(request, url, res.status, env));
@@ -228,31 +226,6 @@ async function combustibles(ctx) {
       headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
     });
   }
-}
-
-// /api/fred → planilla CSV de una serie de FRED, tal cual. La usa el build (src/lib/upstream.ts):
-// FRED rechaza los pedidos que salen de GitHub. Seis horas de caché.
-const FRED_SEG = 21600;
-
-async function fred(url, ctx) {
-  const id = url.searchParams.get('id') || '';
-  const cosd = url.searchParams.get('cosd') || '';
-  if (!/^[A-Z0-9]{2,24}$/.test(id) || (cosd && !/^\d{4}-\d{2}-\d{2}$/.test(cosd))) {
-    return new Response('serie inválida', { status: 400, headers: { 'cache-control': 'no-store' } });
-  }
-  const destino = `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}${cosd ? `&cosd=${cosd}` : ''}`;
-  const cache = caches.default;
-  const clave = new Request(destino);
-  const guardada = await cache.match(clave);
-  if (guardada) return guardada;
-  const r = await fetch(destino, { headers: { ...NAVEGADOR, accept: 'text/csv,*/*' } });
-  const texto = r.ok ? await r.text() : '';
-  if (!r.ok || !/^observation_date,|^DATE,/i.test(texto)) {
-    return new Response(`FRED ${r.status}`, { status: 502, headers: { 'cache-control': 'no-store' } });
-  }
-  const res = new Response(texto, { headers: { 'content-type': 'text/csv; charset=utf-8', 'cache-control': `public, max-age=${FRED_SEG}` } });
-  ctx.waitUntil(cache.put(clave, res.clone()));
-  return res;
 }
 
 const BCRA_SEG = 900;

@@ -1,6 +1,6 @@
 // ¿El dólar está caro o barato?
 // - Dólar a precios de hoy: promedio mensual del blue y del oficial corregido por la inflación de
-//   Argentina (IPC, ArgentinaDatos) y de EE.UU. (CPI, FRED). Es un tipo de cambio real bilateral
+//   Argentina (IPC, ArgentinaDatos) y de EE.UU. (IPC, BLS). Es un tipo de cambio real bilateral
 //   expresado en pesos del último mes con inflación publicada.
 // - Inflación en dólares: cuánto subieron los precios medidos en dólares en los últimos meses.
 // - Dólar de convertibilidad: base monetaria dividida por las reservas brutas (BCRA).
@@ -10,6 +10,7 @@ import { mkdir } from 'node:fs/promises';
 import { fetchJSON, fetchText } from './upstream';
 import { conCacheDiaria } from './indicadores';
 import { getBcraDatos } from './bcra-datos';
+import { bls, BLS_IPC } from './eeuu';
 import type { Point } from './types';
 
 const DIR = process.env.MOCK_UPSTREAM ? '.cache/yahoo-mock/ind' : '.cache/yahoo/ind';
@@ -31,15 +32,7 @@ async function ipcArgentina(): Promise<Point[]> {
 }
 
 async function cpiEeuu(): Promise<Point[]> {
-  const csv = await fetchText('https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCSL&cosd=2000-01-01', { timeoutMs: 20000, retries: 1 });
-  const p: Point[] = [];
-  for (const l of csv.split(/\r?\n/).slice(1)) {
-    const [d, v] = l.split(',');
-    const n = Number(v);
-    if (/^\d{4}-\d{2}-\d{2}$/.test(d) && v && v !== '.' && Number.isFinite(n)) p.push([d.slice(0, 7), n]);
-  }
-  if (p.length < 24) throw new Error('CPI: pocos datos');
-  return p;
+  return (await bls(BLS_IPC)).map(([d, v]) => [d.slice(0, 7), v] as Point);
 }
 
 export interface FilaBigMac {
@@ -264,7 +257,7 @@ export function getDolarReal(hoyBlue: number, hoyOficial: number): Promise<Dolar
       conCacheDiaria('hist-blue-todo', 20, () => historiaDolar('blue')),
       conCacheDiaria('hist-oficial-todo', 20, () => historiaDolar('oficial')),
       conCacheDiaria('ipc-ar-todo', 20, ipcArgentina),
-      conCacheDiaria('fred-CPIAUCSL', 20, cpiEeuu),
+      conCacheDiaria('ipc-eeuu', 20, cpiEeuu),
       conCacheDiaria('bigmac', 20, bigMac),
       convertibilidad().catch(() => null),
     ]);

@@ -76,7 +76,7 @@ const fecha = todas.reduce((a, i) => (i.fecha > a ? i.fecha : a), '');
   <TablaInd titulo="Litio y uranio" items={transicion} anio nota="No hay un precio público y gratuito del litio ni del uranio: se siguen con fondos (ETF) de las empresas del sector." />
   <TablaInd titulo="Vaca Muerta en Wall Street" items={vacaMuerta} anio />
   <Comparar items={todas} elegidos={['brent', 'diesel', 'acero']} />
-  <p class="tbl-foot">Fuentes: Yahoo Finance (con demora), FMI vía FRED (hierro, carbón y gas licuado) y Secretaría de Energía (combustibles en surtidor).</p>
+  <p class="tbl-foot">Fuentes: Yahoo Finance (con demora), Banco Mundial (hierro, carbón y gas licuado) y Secretaría de Energía (combustibles en surtidor).</p>
   <script id="ind-meta" type="application/json" set:html={JSON.stringify(meta)} />
 </Base>
 

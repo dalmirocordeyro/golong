@@ -1,10 +1,11 @@
 // Memoria y chips: índices de precios mensuales.
 // - Banco de Corea (ECOS): precio de exportación de la DRAM y de la memoria flash, y volumen exportado.
 //   Corea es donde fabrican Samsung y SK Hynix. Pide una clave gratuita (BOK_API_KEY); sin clave no se muestra.
-// - FRED: índice de precios al productor de semiconductores y componentes electrónicos de EE.UU. (BLS).
+// - BLS: índice de precios al productor de semiconductores y componentes electrónicos de EE.UU.
 // Las fuentes publican una vez por mes: se descargan una vez por día.
 import { mkdir } from 'node:fs/promises';
-import { fetchJSON, fetchText } from './upstream';
+import { fetchJSON } from './upstream';
+import { bls, BLS_CHIPS } from './eeuu';
 import { addDays, lastBefore } from './series';
 import { conCacheDiaria, type Indicador } from './indicadores';
 import type { Point } from './types';
@@ -26,17 +27,9 @@ function mensual(id: string, nombre: string, detalle: string, points: Point[]): 
   };
 }
 
-// ---- FRED ----
-async function fred(serie: string): Promise<Point[]> {
-  const csv = await fetchText(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${serie}`, { timeoutMs: 20000, retries: 1 });
-  const pts: Point[] = [];
-  for (const linea of csv.split(/\r?\n/).slice(1)) {
-    const [d, v] = linea.split(',');
-    const n = Number(v);
-    if (/^\d{4}-\d{2}-\d{2}$/.test(d) && v && v !== '.' && Number.isFinite(n) && d >= `${DESDE}-01`) pts.push([d, n]);
-  }
-  if (pts.length < 13) throw new Error(`FRED ${serie}: pocos datos`);
-  return pts;
+// ---- BLS ----
+async function ppiChips(): Promise<Point[]> {
+  return (await bls(BLS_CHIPS)).filter(([d]) => d >= `${DESDE}-01`);
 }
 
 // ---- Banco de Corea (ECOS) ----
@@ -157,7 +150,7 @@ export function getChips(): Promise<DatosChips> {
   memo ??= (async () => {
     await mkdir(DIR, { recursive: true });
     const [ppi, kr] = await Promise.all([
-      conCacheDiaria('fred-ppi-chips', 20, () => fred('PCU33443344')),
+      conCacheDiaria('fred-ppi-chips', 20, ppiChips),
       CLAVE ? conCacheDiaria('bok-chips', 20, corea) : Promise.resolve(null),
     ]);
     const volumenDe = kr?.volumen ? (NOMBRE_VOLUMEN.find(([re]) => re.test(kr.volumen!.item))?.[1] ?? kr.volumen.item) : null;
