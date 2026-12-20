@@ -8,7 +8,7 @@ import type { Point } from './types';
 /** Inflación de EE.UU. (IPC de consumidores urbanos, desestacionalizado). Es la serie CPIAUCSL de FRED. */
 export const BLS_IPC = 'CUSR0000SA0';
 /** Precios al productor de semiconductores y componentes electrónicos. Es la serie PCU33443344 de FRED. */
-export const BLS_CHIPS = 'PCU33443344';
+export const BLS_CHIPS = 'PCU3344--3344--';
 
 const BLS_DESDE = 2010;
 
@@ -39,10 +39,7 @@ async function descargarBls(series: string[]): Promise<Map<string, Point[]>> {
       }
     }
   }
-  for (const [s, p] of out) {
-    p.sort((a, b) => (a[0] < b[0] ? -1 : 1));
-    if (p.length < 24) throw new Error(`BLS ${s}: pocos datos`);
-  }
+  for (const p of out.values()) p.sort((a, b) => (a[0] < b[0] ? -1 : 1));
   return out;
 }
 
@@ -51,7 +48,9 @@ let memoBls: Promise<Map<string, Point[]>> | null = null;
 
 export async function bls(serie: typeof BLS_IPC | typeof BLS_CHIPS): Promise<Point[]> {
   memoBls ??= descargarBls([BLS_IPC, BLS_CHIPS]);
-  return (await memoBls).get(serie)!;
+  const p = (await memoBls).get(serie) ?? [];
+  if (p.length < 24) throw new Error(`BLS ${serie}: pocos datos`);
+  return p;
 }
 
 /** Curva de rendimientos del Tesoro: una fila por día hábil, con la tasa de cada plazo en %. */
