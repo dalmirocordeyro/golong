@@ -79,8 +79,8 @@ function dato(href: string, titulo: string): Dato | null {
     if (href === '/tasas') {
       const t = items.find((x) => x.id === 'tasa10');
       if (!t?.ultimo) return null;
-      // Variación en puntos porcentuales contra el cierre anterior.
-      const pp = t.var1d != null ? t.ultimo - t.ultimo / (1 + t.var1d / 100) : null;
+      // En las tasas, var1d ya viene en puntos porcentuales.
+      const pp = t.var1d;
       const dif = pp != null ? `, ${pp > 0 ? '+' : ''}${num(pp, 2)} pp en la última rueda` : '';
       return { valor: `${num(t.ultimo, 2)}%`, nota: `Rendimiento anual${dif}` };
     }
