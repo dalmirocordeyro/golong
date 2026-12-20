@@ -34,7 +34,7 @@ const anio = (f: string) => f.slice(0, 4);
       <section class="section">
         <LineChart
           title="Dólar a precios de hoy"
-          subtitle={`Promedio de cada mes en pesos de ${monthYear(dr.base, true)}, corregido por la inflación de Argentina y de EE.UU. El último punto es el precio de hoy.`}
+          subtitle={`Promedio de cada mes en pesos de ${monthYear(dr.base, true)}, corregido por la inflación de Argentina${dr.conEeuu ? ' y de EE.UU.' : ''}. El último punto es el precio de hoy.`}
           label="Dólar blue y oficial a precios de hoy, promedio mensual"
           series={[
             { key: 'blue', label: 'Blue', slot: 1, points: blue.puntos },

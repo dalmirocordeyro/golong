@@ -160,6 +160,8 @@ export interface BigMac {
 
 export interface DolarReal {
   base: string;
+  /** Si se corrigió también por la inflación de EE.UU. */
+  conEeuu: boolean;
   reales: SerieReal[];
   inflacionUsd: FilaInflacionUsd[];
   convertibilidad: Convertibilidad | null;
@@ -277,6 +279,7 @@ export function getDolarReal(hoyBlue: number, hoyOficial: number): Promise<Dolar
     const reales = [serieReal('blue', 'Dólar blue', blue, ipc, cpiM, base, hoyBlue), serieReal('oficial', 'Dólar oficial', oficial, ipc, cpiM, base, hoyOficial)].filter((s): s is SerieReal => !!s);
     const out: DolarReal = {
       base,
+      conEeuu: !!cpi?.length,
       reales,
       inflacionUsd: inflacionEnDolares(ipcVar, oficial, blue),
       convertibilidad: conv,
