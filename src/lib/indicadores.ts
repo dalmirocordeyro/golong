@@ -291,6 +291,31 @@ async function descargarGpr(): Promise<Point[]> {
   return pts;
 }
 
+/**
+ * Serie que se arma de a un punto por corrida, para datos sin historia publicada (por ejemplo el Merval de BYMA).
+ * Si el valor es igual al último guardado no agrega nada (fines de semana y feriados); si es del mismo día, lo reemplaza.
+ */
+export async function acumular(nombre: string, [fecha, valor]: Point, maximo = 400): Promise<Point[]> {
+  const file = join(DIR, `${nombre}.json`);
+  let serie: Point[] = [];
+  try {
+    serie = JSON.parse(await readFile(file, 'utf8'));
+  } catch {
+    serie = [];
+  }
+  const ultimo = serie[serie.length - 1];
+  if (ultimo?.[0] === fecha) serie[serie.length - 1] = [fecha, valor];
+  else if (ultimo?.[1] !== valor) serie.push([fecha, valor]);
+  serie = serie.slice(-maximo);
+  try {
+    await mkdir(DIR, { recursive: true });
+    await writeFile(file, JSON.stringify(serie));
+  } catch (e) {
+    console.warn(`[indicadores] ${nombre}: no pude guardar (${(e as Error).message})`);
+  }
+  return serie;
+}
+
 /** Como conCache, pero solo descarga si la copia guardada tiene más de `horas`. */
 export async function conCacheDiaria<T>(nombre: string, horas: number, fn: () => Promise<T>): Promise<T | null> {
   const file = join(DIR, `${nombre}.json`);
