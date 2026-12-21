@@ -3,7 +3,8 @@
 import { direction, pct, signedNum } from '../lib/format';
 interface Props {
   value: number | null;
-  mode?: 'pct' | 'pts';
+  /** pct: variación en %; pts: puntos sin decimales; pp: puntos porcentuales (tasas). */
+  mode?: 'pct' | 'pts' | 'pp';
   plain?: boolean;
   live?: string;
   decimals?: number;
@@ -11,7 +12,7 @@ interface Props {
 }
 const { value, mode = 'pct', plain = false, live, decimals, label } = Astro.props;
 const dir = direction(value, mode === 'pts' ? 0.5 : 0.005);
-const text = mode === 'pts' ? `${signedNum(value, 0)} pts` : pct(value, decimals ?? 2);
+const text = mode === 'pts' ? `${signedNum(value, 0)} pts` : mode === 'pp' ? `${signedNum(value, decimals ?? 2)} pp` : pct(value, decimals ?? 2);
 const sr = value == null ? 'sin variación disponible' : dir === 'up' ? 'sube' : dir === 'down' ? 'baja' : 'sin cambios';
 ---
 <span class:list={['delta', { plain }]} data-dir={dir} data-live={live} data-mode={mode} title={label}>

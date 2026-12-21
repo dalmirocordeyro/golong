@@ -12,6 +12,7 @@ import { rendimiento } from '../lib/carry';
 import { getRinde, PLAZOS } from '../lib/rinde';
 import { fetchMerval } from '../lib/sources';
 import { arDateKey, num } from '../lib/format';
+import Delta from './Delta.astro';
 
 const [data, { items }, agro, chips, rinde, merval] = await Promise.all([
   getSiteData(), getIndicadores(), getAgro(), getChips(), getRinde(),
@@ -21,7 +22,6 @@ const [data, { items }, agro, chips, rinde, merval] = await Promise.all([
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const diaCorto = (f: string) => `${DIAS[new Date(`${f}T12:00:00Z`).getUTCDay()]} ${f.slice(8, 10)}/${f.slice(5, 7)}`;
 const conSigno = (x: number) => `${x > 0 ? '+' : ''}${num(x, 1)}%`;
-const enLaRueda = (x: number | null | undefined) => (x != null ? `, ${conSigno(x)} en la última rueda` : '');
 /** Lista en castellano: "a, b y c". */
 const lista = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs.join(''));
 const CORTO: Record<string, string> = { pf: 'plazo fijo', tamar: 'TAMAR', blue: 'dólares', mep: 'dólares', oficial: 'dólares', uva: 'UVA', cer: 'CER', spx: 'S&P 500', oro: 'oro' };
@@ -32,6 +32,8 @@ const GANADOR: Record<string, string> = {
 interface Dato {
   valor: string;
   nota: string;
+  /** Variación de la última rueda, que se muestra en color al lado del valor */
+  cambio?: { valor: number; modo: 'pct' | 'pp' } | null;
 }
 
 function dato(href: string, titulo: string): Dato | null {
@@ -72,20 +74,19 @@ function dato(href: string, titulo: string): Dato | null {
       return { valor: num(r.valor, 0), nota: `Puntos básicos${dif}` };
     }
     if (href === '/acciones') {
-      return merval ? { valor: num(merval.valor, 0), nota: `MSCI Merval${enLaRueda(merval.variacion)}` } : null;
+      return merval ? { valor: num(merval.valor, 0), nota: 'MSCI Merval, cambio en la última rueda', cambio: merval.variacion != null ? { valor: merval.variacion, modo: 'pct' } : null } : null;
     }
     if (href === '/bolsas') {
       const i = items.find((x) => x.id === (titulo === 'Nasdaq' ? 'nasdaq' : 'spx'));
       if (!i?.ultimo) return null;
-      return { valor: num(i.ultimo, 0), nota: `${i.id === 'spx' ? 'Wall Street' : 'Tecnológicas de EE.UU.'}${enLaRueda(i.var1d)}` };
+      const quien = i.id === 'spx' ? 'Wall Street' : 'Tecnológicas de EE.UU.';
+      return { valor: num(i.ultimo, 0), nota: `${quien}, cambio en la última rueda`, cambio: i.var1d != null ? { valor: i.var1d, modo: 'pct' } : null };
     }
     if (href === '/tasas') {
       const t = items.find((x) => x.id === 'tasa10');
       if (!t?.ultimo) return null;
       // En las tasas, var1d ya viene en puntos porcentuales.
-      const pp = t.var1d;
-      const dif = pp != null ? `, ${pp > 0 ? '+' : ''}${num(pp, 2)} pp en la última rueda` : '';
-      return { valor: `${num(t.ultimo, 2)}%`, nota: `Rendimiento anual${dif}` };
+      return { valor: `${num(t.ultimo, 2)}%`, nota: 'Rendimiento anual, cambio en la última rueda', cambio: t.var1d != null ? { valor: t.var1d, modo: 'pp' } : null };
     }
     if (href === '/ram-chips') {
       const p = chips.precios.find((i) => i.id === 'dram') ?? chips.precios.find((i) => i.id === 'ppi-chips');
@@ -108,7 +109,10 @@ const tarjetas = DESTACADOS.map((x) => ({ ...x, dato: dato(x.href, x.titulo) }))
         <span class="dest-cab"><span class="dest-i" aria-hidden="true">{x.icono}</span><b>{x.titulo}</b></span>
         {x.dato ? (
           <>
-            <span class="dest-v">{x.dato.valor}</span>
+            <span class="dest-fila">
+              <span class="dest-v">{x.dato.valor}</span>
+              {x.dato.cambio && <Delta value={x.dato.cambio.valor} mode={x.dato.cambio.modo} label="Cambio en la última rueda" />}
+            </span>
             <span class="dest-n">{x.dato.nota}</span>
           </>
         ) : (

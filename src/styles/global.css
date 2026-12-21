@@ -632,6 +632,9 @@ main { padding-bottom: 48px; }
 .dest-cab { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .dest-cab b { font-size: 0.9rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dest-i { font-size: 1.2rem; line-height: 1; flex: none; }
+.dest-fila { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; }
+.dest-fila .dest-v { margin-top: 0; }
+.dest-fila .delta { font-size: 0.85rem; }
 .dest-v { font-size: 1.55rem; font-weight: 750; line-height: 1.15; font-variant-numeric: tabular-nums; margin-top: 4px; }
 .dest-n { font-size: 0.8rem; color: var(--muted); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 @media (max-width: 759px) {
