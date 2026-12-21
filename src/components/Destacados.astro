@@ -3,7 +3,7 @@
 // Si un dato no está disponible, la tarjeta muestra su descripción fija.
 import { DESTACADOS } from '../lib/menu';
 import { getSiteData } from '../lib/data';
-import { acumular, getIndicadores } from '../lib/indicadores';
+import { acumular, conCacheDiaria, getIndicadores } from '../lib/indicadores';
 import { getAgro } from '../lib/agro';
 import { getChips } from '../lib/chips';
 import { EVENTOS } from '../content/calendario';
@@ -19,7 +19,8 @@ import type { Point } from '../lib/types';
 
 const [data, { items }, agro, chips, rinde, merval] = await Promise.all([
   getSiteData(), getIndicadores(), getAgro(), getChips(), getRinde(),
-  fetchMerval().catch((e) => (console.warn(`[destacados] ${(e as Error).message}`), null)),
+  // BYMA a veces no responde a los pedidos del build: queda el último valor guardado y el navegador lo actualiza.
+  conCacheDiaria('merval', 0.1, fetchMerval),
 ]);
 // BYMA no publica la historia del MSCI Merval: se guarda un valor por día.
 const historiaMerval = merval ? await acumular('merval-diario', [arDateKey(new Date()), merval.valor]) : [];
@@ -43,6 +44,8 @@ interface Dato {
   cambio?: { valor: number; modo: 'pct' | 'pp' } | null;
   /** Últimos meses, para la línea chica de la tarjeta */
   serie?: Point[];
+  /** El navegador actualiza este dato al abrir la página */
+  vivo?: 'merval';
 }
 
 function dato(href: string, titulo: string): Dato | null {
@@ -83,7 +86,13 @@ function dato(href: string, titulo: string): Dato | null {
       return { valor: num(r.valor, 0), nota: `Puntos básicos${dif}` };
     }
     if (href === '/acciones') {
-      return merval ? { valor: num(merval.valor, 0), nota: 'MSCI Merval, cambio en la última rueda', cambio: merval.variacion != null ? { valor: merval.variacion, modo: 'pct' } : null, serie: lastDays(historiaMerval, DIAS_LINEA) } : null;
+      return {
+        valor: merval ? num(merval.valor, 0) : '—',
+        nota: 'MSCI Merval, cambio en la última rueda',
+        cambio: merval?.variacion != null ? { valor: merval.variacion, modo: 'pct' } : null,
+        serie: lastDays(historiaMerval, DIAS_LINEA),
+        vivo: 'merval',
+      };
     }
     if (href === '/bolsas') {
       const i = items.find((x) => x.id === (titulo === 'Nasdaq' ? 'nasdaq' : 'spx'));
@@ -124,8 +133,12 @@ const tarjetas = DESTACADOS.map((x) => {
         {x.dato ? (
           <>
             <span class="dest-fila">
-              <span class="dest-v">{x.dato.valor}</span>
-              {x.dato.cambio && <Delta value={x.dato.cambio.valor} mode={x.dato.cambio.modo} label="Cambio en la última rueda" />}
+              <span class="dest-v" data-vivo={x.dato.vivo}>{x.dato.valor}</span>
+              {x.dato.vivo ? (
+                <span data-vivo-cambio={x.dato.vivo}>{x.dato.cambio && <Delta value={x.dato.cambio.valor} mode={x.dato.cambio.modo} label="Cambio en la última rueda" />}</span>
+              ) : (
+                x.dato.cambio && <Delta value={x.dato.cambio.valor} mode={x.dato.cambio.modo} label="Cambio en la última rueda" />
+              )}
             </span>
             <span class="dest-n">{x.dato.nota}</span>
             {x.linea && <span class="dest-linea" set:html={x.linea} title="Últimos 3 meses" />}
@@ -137,3 +150,39 @@ const tarjetas = DESTACADOS.map((x) => {
     ))}
   </div>
 </section>
+
+<script>
+  import { BYMA_INDICES_URL } from '../lib/sources-client';
+  import { direction, num, pct } from '../lib/format';
+
+  // El Merval sale de BYMA, que responde al navegador aunque a veces no al build: se pide al abrir la página y cada 5 minutos.
+  const valor = document.querySelector<HTMLElement>('[data-vivo="merval"]');
+  const cambio = document.querySelector<HTMLElement>('[data-vivo-cambio="merval"]');
+  const FLECHA = {
+    up: '<path d="M5 1.5L9 7.5H1z" fill="currentColor" />',
+    down: '<path d="M5 8.5L1 2.5h8z" fill="currentColor" />',
+    flat: '<rect x="1.5" y="4.25" width="7" height="1.5" rx=".75" fill="currentColor" />',
+  };
+  const LEER = { up: 'sube', down: 'baja', flat: 'sin cambios' };
+
+  async function actualizar() {
+    if (document.hidden || !valor) return;
+    try {
+      const r = await fetch(BYMA_INDICES_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+      const j: { data?: { description: string; price: number; previousClosingPrice: number }[] } = await r.json();
+      const m = (j.data ?? []).find((d) => /merval/i.test(d.description) && !/general/i.test(d.description));
+      if (!m?.price) return;
+      valor.textContent = num(m.price, 0);
+      if (cambio && m.previousClosingPrice) {
+        const c = (m.price / m.previousClosingPrice - 1) * 100;
+        const dir = direction(c, 0.005);
+        cambio.innerHTML = `<span class="delta" data-dir="${dir}" title="Cambio en la última rueda"><svg class="arr" width="9" height="9" viewBox="0 0 10 10" aria-hidden="true">${FLECHA[dir]}</svg><span class="visually-hidden">${LEER[dir]}</span><span class="dv">${pct(c, 2)}</span></span>`;
+      }
+    } catch {
+      /* queda el valor del build */
+    }
+  }
+
+  actualizar();
+  setInterval(actualizar, 5 * 60_000);
+</script>
