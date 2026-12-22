@@ -250,12 +250,12 @@ export interface AcumChartOpts {
 function ejeAlineado(values: number[], divisiones: number) {
   const min = Math.min(0, ...values);
   const max = Math.max(0, ...values);
-  let paso = niceStep((max - min) / divisiones, 1);
-  for (let i = 0; i < 12; i++) {
+  // Pasos redondos posibles, de menor a mayor: el primero que entra en las divisiones del eje izquierdo.
+  const base = 10 ** Math.floor(Math.log10((max - min) / divisiones || 1));
+  for (const k of [1, 2, 2.5, 3, 4, 5, 6, 8, 10, 20, 25, 30, 40, 50]) {
+    const paso = k * base;
     const lo = Math.floor(min / paso) * paso;
     if (lo + divisiones * paso >= max) return { lo, hi: lo + divisiones * paso, step: paso };
-    const m = paso / 10 ** Math.floor(Math.log10(paso));
-    paso = (m < 2 ? 2 : m < 5 ? 5 : 10) * 10 ** Math.floor(Math.log10(paso));
   }
   return yDomain(values, true, divisiones);
 }
