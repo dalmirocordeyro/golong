@@ -74,11 +74,13 @@ function dato(href: string, titulo: string): Dato | null {
       const comparados = lista([...new Set(rinde.instrumentos.map((x) => CORTO[x.id] ?? x.nombre))]);
       return g ? { valor: conSigno(g.rend[k]!), nota: `En un año ganó ${GANADOR[g.id] ?? g.nombre}, entre ${comparados}` } : null;
     }
-    if (href === '/riesgo-pais') {
+    if (href === '/riesgo-pais#en-perspectiva') {
       const r = data.riesgo;
       if (!r?.valor) return null;
-      const dif = r.varPts != null ? `, ${r.varPts > 0 ? '+' : ''}${num(r.varPts, 0)} en la última rueda` : '';
-      return { valor: num(r.valor, 0), nota: `Puntos básicos${dif}` };
+      const dif = r.varPts != null ? `${r.varPts > 0 ? '+' : ''}${num(r.varPts, 0)} en la última rueda. ` : '';
+      const a = r.analisis;
+      const historia = a ? `Estuvo más alto el ${num(a.encima * 100, 0)}% del tiempo desde ${a.inicio.slice(0, 4)}` : 'Puntos básicos';
+      return { valor: num(r.valor, 0), nota: `${dif}${historia}` };
     }
     if (href === '/acciones') {
       return {

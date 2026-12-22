@@ -1,6 +1,6 @@
 ---
-// Riesgo país: dónde estamos. Toda la serie desde 1999 partida en el nivel de hoy (arriba en rojo, abajo en azul),
-// cuánto tiempo pasó por encima y por debajo, y cómo fueron las subas: de qué tamaño y cuánto duraron.
+// ¿Qué tan alto está el riesgo país? Toda la serie desde 1999 partida en el nivel de hoy (más alto en rojo, más bajo en azul),
+// cuánto tiempo estuvo más alto y más bajo, y de qué tamaño fueron las subas fuertes y cuánto duraron.
 import { dmy, num } from '../lib/format';
 import type { AnalisisRiesgo } from '../lib/riesgo-analisis';
 import type { Point } from '../lib/types';
@@ -77,7 +77,7 @@ function grafico(m: Medidas): string {
   // Dónde empezó cada suba
   for (const s of a.subas) {
     const arriba = s.desde[1] > a.nivel;
-    const texto = `Suba de ${num(s.pb, 0)} pb (+${num(s.pct, 0)}%): de ${num(s.desde[1], 0)} pb el ${dmy(s.desde[0])} a ${num(s.hasta[1], 0)} pb el ${dmy(s.hasta[0])}`;
+    const texto = `Subió ${num(s.pb, 0)} puntos (+${num(s.pct, 0)}%): de ${num(s.desde[1], 0)} el ${dmy(s.desde[0])} a ${num(s.hasta[1], 0)} el ${dmy(s.hasta[0])}`;
     partes.push(`<circle class="marca ${arriba ? 'arriba' : 'abajo'}" cx="${r1(x(s.desde[0]))}" cy="${r1(y(s.desde[1]))}" r="3.2"><title>${texto}</title></circle>`);
   }
 
@@ -90,9 +90,9 @@ function grafico(m: Medidas): string {
   // Cuánto tiempo pasó arriba y abajo, junto a la línea.
   const xe = r1(m.izq + ancho * m.etiqueta);
   partes.push(`<text class="et arriba" x="${xe}" y="${yN - 20}">${num(a.encima * 100, 1)}%</text>`);
-  partes.push(`<text class="et-s arriba" x="${xe}" y="${yN - 7}">por encima</text>`);
+  partes.push(`<text class="et-s arriba" x="${xe}" y="${yN - 7}">del tiempo más alto</text>`);
   partes.push(`<text class="et abajo" x="${xe}" y="${yN + 20}">${num((1 - a.encima) * 100, 1)}%</text>`);
-  partes.push(`<text class="et-s abajo" x="${xe}" y="${yN + 33}">por debajo</text>`);
+  partes.push(`<text class="et-s abajo" x="${xe}" y="${yN + 33}">del tiempo más bajo</text>`);
 
   return `<svg class="rde-svg" viewBox="0 0 ${m.w} ${m.h}" role="img" aria-label="Riesgo país desde ${a.inicio.slice(0, 4)}, en escala logarítmica, con el nivel de hoy marcado">${partes.join('')}</svg>`;
 }
@@ -104,19 +104,19 @@ const r = a.resumen;
 const ahora = a.ahora;
 let textoAhora = '';
 if (ahora?.tipo === 'suba') {
-  textoAhora = `Hay una suba en curso: ${num(ahora.pb, 0)} pb (+${num(ahora.pct, 0)}%) desde el mínimo de ${num(ahora.desde[1], 0)} pb del ${dmy(ahora.desde[0])}. Ya es más grande que el ${num(ahora.mayorQue * 100, 0)}% de las subas completas.`;
+  textoAhora = `Está en plena suba: lleva ${num(ahora.pb, 0)} puntos (+${num(ahora.pct, 0)}%) desde el piso de ${num(ahora.desde[1], 0)} del ${dmy(ahora.desde[0])}, más que el ${num(ahora.mayorQue * 100, 0)}% de las subas fuertes anteriores.`;
 } else if (ahora?.tipo === 'baja') {
   const baja = ahora.pico[1] - a.nivel;
-  textoAhora = `No hay una suba en curso: el riesgo país viene bajando desde su máximo de ${num(ahora.pico[1], 0)} pb del ${dmy(ahora.pico[0])} (−${num(baja, 0)} pb, −${num((baja / ahora.pico[1]) * 100, 0)}%).`;
+  textoAhora = `Hoy no está subiendo: bajó ${num(baja, 0)} puntos (−${num((baja / ahora.pico[1]) * 100, 0)}%) desde el pico de ${num(ahora.pico[1], 0)} del ${dmy(ahora.pico[0])}.`;
   if (a.nivel > ahora.minimo[1]) {
-    textoAhora += ` Rebotó ${num(a.nivel - ahora.minimo[1], 0)} pb desde el mínimo de ${num(ahora.minimo[1], 0)} pb del ${dmy(ahora.minimo[0])}; para contar como suba tiene que llegar a ${num(ahora.minimo[1] * 1.2, 0)} pb.`;
+    textoAhora += ` Rebotó ${num(a.nivel - ahora.minimo[1], 0)} puntos desde el piso de ${num(ahora.minimo[1], 0)} del ${dmy(ahora.minimo[0])}; sería una suba fuerte si pasa los ${num(ahora.minimo[1] * 1.2, 0)}.`;
   }
 }
 ---
-<section class="section rde" aria-labelledby="rde-t">
+<section class="section rde" id="en-perspectiva" aria-labelledby="rde-t">
   <div class="rde-cab">
-    <h2 id="rde-t">Riesgo país: dónde estamos</h2>
-    <p class="muted">{num(a.nivel, 0)} pb al {dmy(a.fecha)} · serie desde {dmy(a.inicio)}</p>
+    <h2 id="rde-t">¿Qué tan alto está el riesgo país?</h2>
+    <p class="muted">Hoy marca {num(a.nivel, 0)} puntos ({dmy(a.fecha)}), comparado con todos los días desde el {dmy(a.inicio)}.</p>
   </div>
   <div class="rde-grilla">
     <div class="card rde-graf">
@@ -125,17 +125,17 @@ if (ahora?.tipo === 'suba') {
     </div>
     <div class="rde-lado">
       <div class="card rde-caja">
-        <h3>Tiempo respecto del nivel actual</h3>
+        <h3>¿Cuánto tiempo estuvo más alto que hoy?</h3>
         <div class="rde-dos">
           <div>
             <b class="rde-arriba">{num(a.encima * 100, 1)}%</b>
-            <span>por encima</span>
-            <small>{num(a.aniosEncima, 1)} de {num(a.anios, 1)} años</small>
+            <span>más alto</span>
+            <small>{num(a.aniosEncima, 1)} años de {num(a.anios, 1)}</small>
           </div>
           <div>
             <b class="rde-abajo">{num((1 - a.encima) * 100, 1)}%</b>
-            <span>por debajo</span>
-            <small>{num(a.anios - a.aniosEncima, 1)} de {num(a.anios, 1)} años</small>
+            <span>más bajo</span>
+            <small>{num(a.anios - a.aniosEncima, 1)} años de {num(a.anios, 1)}</small>
           </div>
         </div>
         <div class="rde-barra" aria-hidden="true"><span style={`width:${(a.encima * 100).toFixed(1)}%`}></span></div>
@@ -143,16 +143,16 @@ if (ahora?.tipo === 'suba') {
 
       {r && (
         <div class="card rde-caja">
-          <h3>Profundidad de las subas</h3>
-          <p class="rde-sub">{a.subas.length} {a.subas.length === 1 ? 'suba completa' : 'subas completas'} desde {dmy(a.inicio)}</p>
+          <h3>¿De cuánto son las subas fuertes?</h3>
+          <p class="rde-sub">{a.subas.length} {a.subas.length === 1 ? 'suba fuerte' : 'subas fuertes'} desde {a.inicio.slice(0, 4)}</p>
           <table class="rde-tabla">
-            <thead><tr><th></th><th>En pb</th><th>En %</th></tr></thead>
+            <thead><tr><th></th><th>Puntos</th><th>%</th></tr></thead>
             <tbody>
-              <tr><td>Mediana</td><td>{num(r.medianaPb, 0)}</td><td>{num(r.medianaPct, 0)}%</td></tr>
+              <tr><td>La del medio</td><td>{num(r.medianaPb, 0)}</td><td>{num(r.medianaPct, 0)}%</td></tr>
               <tr><td>Promedio</td><td>{num(r.promedioPb, 0)}</td><td>{num(r.promedioPct, 0)}%</td></tr>
-              <tr><td>Típica (25%–75%)</td><td>{num(r.p25Pb, 0)}–{num(r.p75Pb, 0)}</td><td>{num(r.p25Pct, 0)}–{num(r.p75Pct, 0)}%</td></tr>
-              <tr><td>Máximo</td><td>{num(r.maxPb, 0)}</td><td>{num(r.maxPct, 0)}%</td></tr>
-              <tr><td>Duración mediana</td><td colspan="2">{num(r.mesesMediana, 1)} meses</td></tr>
+              <tr><td>La mitad de ellas, entre</td><td>{num(r.p25Pb, 0)}–{num(r.p75Pb, 0)}</td><td>{num(r.p25Pct, 0)}–{num(r.p75Pct, 0)}%</td></tr>
+              <tr><td>La más grande</td><td>{num(r.maxPb, 0)}</td><td>{num(r.maxPct, 0)}%</td></tr>
+              <tr><td>Cuánto dura la del medio</td><td colspan="2">{num(r.mesesMediana, 1)} meses</td></tr>
             </tbody>
           </table>
         </div>
@@ -160,11 +160,11 @@ if (ahora?.tipo === 'suba') {
 
       {textoAhora && (
         <div class="card rde-caja">
-          <h3>La suba de ahora</h3>
+          <h3>¿Y ahora?</h3>
           <p class="rde-ahora">{textoAhora}</p>
         </div>
       )}
     </div>
   </div>
-  <p class="tbl-foot">Escala logarítmica. Una suba empieza en un mínimo, cuenta desde que el riesgo país sube 20% y termina cuando baja 20% desde el máximo; se mide del mínimo al máximo. Los círculos marcan dónde empezó cada una. Fuente: ArgentinaDatos.</p>
+  <p class="tbl-foot">Escala logarítmica. Una suba fuerte es la que sube al menos 20% desde un piso; termina cuando el índice cae 20% desde su pico, y se mide del piso al pico. Los círculos marcan el piso de cada una. Fuente: ArgentinaDatos.</p>
 </section>
