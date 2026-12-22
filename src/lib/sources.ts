@@ -312,8 +312,8 @@ export async function fetchCauciones(): Promise<Caucion[]> {
 }
 
 /** Último valor del Merval y su variación contra el cierre anterior, en %. */
-export async function fetchMerval(): Promise<{ valor: number; variacion: number | null }> {
-  const r = await fetchJSON<{ data?: { symbol: string; description: string; price: number; previousClosingPrice: number }[] }>(BYMA_INDICES_URL, {
+export async function fetchMerval(): Promise<{ valor: number; variacion: number | null; fecha: string }> {
+  const r = await fetchJSON<{ data?: { date?: string; symbol: string; description: string; price: number; previousClosingPrice: number }[] }>(BYMA_INDICES_URL, {
     method: 'POST',
     body: '{}',
     headers: { 'content-type': 'application/json' },
@@ -322,7 +322,11 @@ export async function fetchMerval(): Promise<{ valor: number; variacion: number 
   });
   const m = (r.data ?? []).find((d) => /merval/i.test(d.description) && !/general/i.test(d.description));
   if (!m?.price) throw new Error('BYMA: no está el Merval');
-  return { valor: m.price, variacion: m.previousClosingPrice ? (m.price / m.previousClosingPrice - 1) * 100 : null };
+  return {
+    valor: m.price,
+    variacion: m.previousClosingPrice ? (m.price / m.previousClosingPrice - 1) * 100 : null,
+    fecha: /^\d{4}-\d{2}-\d{2}$/.test(m.date ?? '') ? m.date! : arDateKey(new Date()),
+  };
 }
 
 // Futuros de dólar de A3 Mercados (ex Matba Rofex), desde su Centro de Estadísticas de Mercado.

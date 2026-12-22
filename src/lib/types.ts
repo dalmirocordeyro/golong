@@ -183,5 +183,17 @@ export interface SiteData {
   cauciones?: Caucion[];
   /** Puede faltar en snapshots viejos. */
   futuros?: Futuros | null;
+  /** MSCI Merval de BYMA. Puede faltar en snapshots viejos. */
+  merval?: Merval | null;
   sources: Record<SourceKey, SourceStatus>;
+}
+
+export interface Merval {
+  valor: number;
+  /** Variación contra el cierre anterior, en % */
+  variacion: number | null;
+  /** Fecha de la rueda (AAAA-MM-DD) */
+  fecha: string;
+  /** Un cierre por rueda: BYMA no publica la historia del índice, así que se arma de un snapshot al siguiente. */
+  historia: Point[];
 }

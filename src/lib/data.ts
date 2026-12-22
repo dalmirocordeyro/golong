@@ -4,10 +4,10 @@
 import { readFile } from 'node:fs/promises';
 import { SITE } from '../site.config';
 import {
-  buildDollars, fetchCauciones, fetchComprasBcra, fetchFuturos, fetchCrypto, fetchDollarHistories, fetchDollarQuotes, fetchFx, fetchInflacion, fetchMarket, fetchRiesgo,
+  buildDollars, fetchCauciones, fetchComprasBcra, fetchFuturos, fetchCrypto, fetchDollarHistories, fetchDollarQuotes, fetchFx, fetchInflacion, fetchMarket, fetchMerval, fetchRiesgo,
 } from './sources';
 import { fetchJSON } from './upstream';
-import type { SiteData, SourceKey, SourceStatus, Point } from './types';
+import type { Merval, SiteData, SourceKey, SourceStatus, Point } from './types';
 
 type Settled<T> = { ok: true; value: T } | { ok: false; error: string };
 const settle = <T>(p: Promise<T>): Promise<Settled<T>> =>
@@ -27,7 +27,7 @@ async function loadPrevious(): Promise<SiteData | null> {
 
 async function build(): Promise<SiteData> {
   const prevP = loadPrevious();
-  const [quotes, fx, hist, riesgo, inflacion, market, crypto, bcra, cauciones, futuros] = await Promise.all([
+  const [quotes, fx, hist, riesgo, inflacion, market, crypto, bcra, cauciones, futuros, merval] = await Promise.all([
     settle(fetchDollarQuotes()),
     settle(fetchFx()),
     settle(fetchDollarHistories()),
@@ -38,6 +38,7 @@ async function build(): Promise<SiteData> {
     settle(fetchComprasBcra()),
     settle(fetchCauciones()),
     settle(fetchFuturos()),
+    settle(fetchMerval()),
   ]);
   const prev = await prevP;
 
@@ -51,7 +52,7 @@ async function build(): Promise<SiteData> {
     data912: status(market),
     coingecko: status(crypto),
     bcra: status(bcra),
-    byma: status(cauciones),
+    byma: status(cauciones, merval),
     a3: status(futuros),
   };
 
@@ -103,12 +104,30 @@ async function build(): Promise<SiteData> {
     bcra: pickOr(bcra, (p) => p.bcra ?? null, null, 'compras de divisas (BCRA)'),
     cauciones: pickOr(cauciones, (p) => p.cauciones ?? [], [], 'cauciones (BYMA)'),
     futuros: pickOr(futuros, (p) => p.futuros ?? null, null, 'dólar futuro (A3)'),
+    merval: armarMerval(merval, prev?.merval ?? null),
     sources,
   };
 
   const bad = Object.entries(sources).filter(([, s]) => !s.ok);
   console.log(`[DolarAhora] datos listos ${data.generatedAt}. Fuentes con problemas: ${bad.length ? bad.map(([k]) => k).join(', ') : 'ninguna'}`);
   return data;
+}
+
+/**
+ * Merval con su historia: a la del snapshot anterior se le suma el cierre de hoy (uno por rueda).
+ * Si BYMA no responde, queda el del snapshot anterior.
+ */
+function armarMerval(s: Settled<{ valor: number; variacion: number | null; fecha: string }>, previo: Merval | null): Merval | null {
+  if (!s.ok) {
+    console.warn(`[DolarAhora] Merval (BYMA): fuente caída (${s.error}); ${previo ? 'uso el del snapshot anterior' : 'sin snapshot anterior'}.`);
+    return previo;
+  }
+  const { valor, variacion, fecha } = s.value;
+  const historia = (previo?.historia ?? []).filter(([f]) => f !== fecha);
+  // El mismo cierre informado otro día (fin de semana o feriado) no es una rueda nueva.
+  if (historia[historia.length - 1]?.[1] !== valor) historia.push([fecha, valor]);
+  historia.sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  return { valor, variacion, fecha, historia: historia.slice(-400) };
 }
 
 let cache: Promise<SiteData> | null = null;

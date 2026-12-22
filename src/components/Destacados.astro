@@ -3,27 +3,22 @@
 // Si un dato no está disponible, la tarjeta muestra su descripción fija.
 import { DESTACADOS } from '../lib/menu';
 import { getSiteData } from '../lib/data';
-import { acumular, conCacheDiaria, getIndicadores } from '../lib/indicadores';
+import { getIndicadores } from '../lib/indicadores';
 import { getAgro } from '../lib/agro';
 import { getChips } from '../lib/chips';
 import { EVENTOS } from '../content/calendario';
 import { liquidacion, metricas } from '../lib/bonos-calc';
 import { rendimiento } from '../lib/carry';
 import { getRinde, PLAZOS } from '../lib/rinde';
-import { fetchMerval } from '../lib/sources';
 import { arDateKey, num } from '../lib/format';
 import Delta from './Delta.astro';
 import { renderSparkline } from '../lib/chart';
 import { lastDays } from '../lib/derived';
 import type { Point } from '../lib/types';
 
-const [data, { items }, agro, chips, rinde, merval] = await Promise.all([
-  getSiteData(), getIndicadores(), getAgro(), getChips(), getRinde(),
-  // BYMA a veces no responde a los pedidos del build: queda el último valor guardado y el navegador lo actualiza.
-  conCacheDiaria('merval', 0.1, fetchMerval),
-]);
-// BYMA no publica la historia del MSCI Merval: se guarda un valor por día.
-const historiaMerval = merval ? await acumular('merval-diario', [arDateKey(new Date()), merval.valor]) : [];
+const [data, { items }, agro, chips, rinde] = await Promise.all([getSiteData(), getIndicadores(), getAgro(), getChips(), getRinde()]);
+// BYMA a veces no responde al build: queda el valor del snapshot anterior y el navegador lo actualiza al abrir la página.
+const merval = data.merval ?? null;
 /** Días que muestra la línea de las tarjetas que la tienen. */
 const DIAS_LINEA = 90;
 
@@ -90,7 +85,7 @@ function dato(href: string, titulo: string): Dato | null {
         valor: merval ? num(merval.valor, 0) : '—',
         nota: 'MSCI Merval, cambio en la última rueda',
         cambio: merval?.variacion != null ? { valor: merval.variacion, modo: 'pct' } : null,
-        serie: lastDays(historiaMerval, DIAS_LINEA),
+        serie: lastDays(merval?.historia ?? [], DIAS_LINEA),
         vivo: 'merval',
       };
     }
