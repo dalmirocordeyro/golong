@@ -1,3 +1,5 @@
+import type { AnalisisRiesgo } from './riesgo-analisis';
+
 /** [fecha "YYYY-MM-DD", valor] */
 export type Point = [string, number];
 
@@ -28,6 +30,8 @@ export interface Riesgo {
   prevFecha: string | null;
   varPts: number | null;
   history: Point[];
+  /** Dónde está hoy respecto de toda la serie (ver src/lib/riesgo-analisis.ts). Puede faltar en snapshots viejos. */
+  analisis?: AnalisisRiesgo | null;
 }
 
 export interface Inflacion {

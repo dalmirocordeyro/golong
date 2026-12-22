@@ -5,6 +5,7 @@ import AdSlot from '../components/AdSlot.astro';
 import StatTile from '../components/StatTile.astro';
 import Delta from '../components/Delta.astro';
 import RiesgoCompras from '../components/RiesgoCompras.astro';
+import RiesgoDondeEstamos from '../components/RiesgoDondeEstamos.astro';
 import { getSiteData } from '../lib/data';
 import { dmy, num } from '../lib/format';
 import { rangeStats, sliceRange } from '../lib/series';
@@ -30,6 +31,8 @@ const all = rangeStats(r.history);
     {y1 && <StatTile label="Mínimo del último año" note={dmy(y1.min[0])}>{num(y1.min[1], 0)} <small>pts</small></StatTile>}
     {y1 && <StatTile label="Máximo del último año" note={dmy(y1.max[0])}>{num(y1.max[1], 0)} <small>pts</small></StatTile>}
   </div>
+
+  {r.analisis && <RiesgoDondeEstamos analisis={r.analisis} historia={r.history} />}
 
   <section class="section">
     <LineChart

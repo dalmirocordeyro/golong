@@ -739,3 +739,50 @@ button.fav:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; 
 .cal-z { font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
 .cal-z[data-zona='ar'] { background: var(--accent-wash); color: var(--accent-ink); }
 @media (max-width: 520px) { .cal li { grid-template-columns: 74px 1fr; } .cal-z { display: none; } }
+
+/* ───────────── Riesgo país: dónde estamos ───────────── */
+.rde-cab h2 { margin: 0 0 2px; }
+.rde-cab p { margin: 0 0 12px; font-size: 0.86rem; }
+.rde-grilla { display: grid; gap: 12px; }
+@media (min-width: 1000px) { .rde-grilla { grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; } }
+.rde-graf { padding: 10px 8px 6px; display: flex; align-items: center; }
+.rde-graf > div { width: 100%; }
+.rde-svg { display: block; width: 100%; height: auto; }
+.rde-cel { display: none; }
+@media (max-width: 639px) { .rde-esc { display: none; } .rde-cel { display: block; } }
+.rde-svg text { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.rde-svg .eje { stroke: var(--grid); stroke-width: 1; shape-rendering: crispEdges; }
+.rde-svg .f-arriba { fill: var(--down-wash); }
+.rde-svg .f-abajo { fill: color-mix(in srgb, var(--s1) 9%, transparent); }
+.rde-svg path { fill: none; stroke-width: 1.4; stroke-linejoin: round; }
+.rde-svg .l-arriba { stroke: var(--down); }
+.rde-svg .l-abajo { stroke: var(--s1); }
+.rde-svg .nivel { stroke: var(--text); stroke-width: 1; stroke-dasharray: 4 4; opacity: 0.55; }
+.rde-svg .marca { fill: var(--surface); stroke-width: 1.4; }
+.rde-svg .marca.arriba { stroke: var(--down); }
+.rde-svg .marca.abajo { stroke: var(--s1); }
+.rde-svg .caja-nivel { fill: var(--text); }
+.rde-svg .txt-nivel { fill: var(--surface); font-weight: 700; }
+.rde-svg .et, .rde-svg .et-s { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.rde-svg .et { font-size: 16px; font-weight: 700; }
+.rde-svg .et.arriba, .rde-svg .et-s.arriba { fill: var(--down); }
+.rde-esc .rde-svg text { font-size: 13px; }
+.rde-esc .rde-svg .et { font-size: 19px; }
+.rde-svg .et.abajo, .rde-svg .et-s.abajo { fill: var(--s1); }
+.rde-lado { display: grid; gap: 12px; align-content: start; }
+.rde-caja h3 { margin: 0 0 10px; font-size: 0.82rem; }
+.rde-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rde-dos b { display: block; font-size: 1.75rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.rde-dos span { display: block; font-size: 0.8rem; color: var(--muted); }
+.rde-dos small { color: var(--muted); font-size: 0.74rem; }
+.rde-arriba { color: var(--down); }
+.rde-abajo { color: var(--s1); }
+.rde-barra { margin-top: 12px; height: 6px; border-radius: 3px; background: var(--s1); overflow: hidden; }
+.rde-barra span { display: block; height: 100%; background: var(--down); }
+.rde-sub { margin: -4px 0 8px; font-size: 0.78rem; color: var(--muted); }
+.rde-tabla { width: 100%; border-collapse: collapse; font-size: 0.84rem; font-variant-numeric: tabular-nums; }
+.rde-tabla th { padding: 0 0 6px; font-size: 0.74rem; font-weight: 600; color: var(--muted); text-align: right; }
+.rde-tabla td { padding: 6px 0; border-top: 1px solid var(--border); text-align: right; }
+.rde-tabla td:first-child, .rde-tabla th:first-child { text-align: left; }
+.rde-ahora { margin: 0; font-size: 0.86rem; line-height: 1.5; }
+

@@ -6,6 +6,7 @@ import { LETRAS, LETRA_INFO } from '../content/letras';
 import { clasePesos, vtoPesos } from './pesos';
 import { arDateKey } from './format';
 import { compactHistory, lastBefore } from './series';
+import { analizarRiesgo } from './riesgo-analisis';
 import { AMBITO_RIESGO_URL, BYMA_CAUCIONES_BODY, BYMA_CAUCIONES_URL, BYMA_INDICES_URL, COINGECKO_URL, normalizeCauciones, normalizeCrypto, parseAmbitoRiesgo, type BymaCaucion, type CgRow } from './sources-client';
 import type { Bond, Caucion, ComprasBcra, Crypto, Dollar, DollarSlug, FuturoDolar, Futuros, FxRate, Inflacion, Letra, Point, Quote, Riesgo } from './types';
 
@@ -92,6 +93,7 @@ export async function fetchRiesgo(): Promise<Riesgo> {
     prevFecha: prev?.[0] ?? null,
     varPts: prev ? last.valor - prev[1] : null,
     history: compactHistory(pts, 400, 30),
+    analisis: analizarRiesgo(pts),
   };
 }
 
