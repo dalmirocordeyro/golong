@@ -1,5 +1,5 @@
 // Interactividad de los gráficos: rangos, tamaño real, crosshair + tooltip y teclado.
-import { barLayout, dualLayout, fmtValue, lineLayout, renderBarChart, renderDualChart, renderLineChart, type Series, type ValueFormat } from '../lib/chart';
+import { acumLayout, barLayout, fmtValue, lineLayout, renderAcumChart, renderBarChart, renderLineChart, type Series, type ValueFormat } from '../lib/chart';
 import { musd } from '../lib/bcra';
 import { dmy, monthShortYear, monthYear, num, pct } from '../lib/format';
 import { RANGES, rangeStats, sliceRange, toTime } from '../lib/series';
@@ -7,8 +7,8 @@ import type { Point } from '../lib/types';
 
 interface LineCfg { type: 'line'; series: Series[]; format: ValueFormat; area?: boolean; refLine?: number | null; height: number; range: string; statsFormat?: ValueFormat }
 interface BarCfg { type: 'bar'; points: Point[]; format: ValueFormat; height: number; slot?: number; label: 'month' }
-interface DualCfg { type: 'dual'; months: string[]; top: (number | null)[]; bottom: (number | null)[]; topLabel: string; bottomLabel: string; partial?: boolean; height: number }
-type Cfg = LineCfg | BarCfg | DualCfg;
+interface AcumCfg { type: 'acum'; riesgo: Point[]; acum: Point[]; height: number }
+type Cfg = LineCfg | BarCfg | AcumCfg;
 
 const heightFor = (h: number, w: number) => (w < 520 ? Math.round(h * 0.8) : h);
 
@@ -218,73 +218,84 @@ function setupBar(plot: HTMLElement, cfg: BarCfg) {
   render();
 }
 
-function setupDual(plot: HTMLElement, cfg: DualCfg) {
+function setupAcum(plot: HTMLElement, cfg: AcumCfg) {
   let width = 0;
-  let layout: ReturnType<typeof dualLayout> | null = null;
+  let layout: ReturnType<typeof acumLayout> | null = null;
   const tip = el('div', 'tooltip');
   const xhair = el('div', 'xhair');
-  const dot = el('div', 'hdot s1');
+  const dotR = el('div', 'hdot s1');
+  const dotA = el('div', 'hdot acum');
   let idx = -1;
-  const n = cfg.months.length;
+  const n = cfg.riesgo.length;
+  const finAcum = cfg.acum.length ? toTime(cfg.acum[cfg.acum.length - 1][0]) : 0;
 
   const render = () => {
     width = Math.max(280, Math.round(plot.clientWidth));
-    const opts = { ...cfg, width, height: cfg.height };
-    plot.innerHTML = renderDualChart(opts);
-    layout = dualLayout(opts);
-    plot.append(xhair, dot, tip);
+    const opts = { ...cfg, width, height: heightFor(cfg.height, width) };
+    plot.innerHTML = renderAcumChart(opts);
+    layout = acumLayout(opts);
+    plot.append(xhair, dotR, dotA, tip);
     hide();
   };
+  const fila = (cls: string, valor: string, etiqueta: string) => {
+    const row = el('div', `tt-row ${cls}`);
+    const b = document.createElement('b');
+    b.textContent = valor;
+    const lbl = document.createElement('span');
+    lbl.textContent = etiqueta;
+    row.append(document.createElement('i'), b, lbl);
+    tip.append(row);
+  };
   const show = (i: number) => {
-    if (!layout) return;
+    if (!layout || !n) return;
     idx = Math.max(0, Math.min(n - 1, i));
-    const x = layout.cx(idx);
-    const rp = cfg.top[idx];
-    const c = cfg.bottom[idx];
+    const [fecha, rp] = cfg.riesgo[idx];
+    const t = toTime(fecha);
+    const x = layout.x(t);
     xhair.style.display = 'block';
     xhair.style.left = `${x}px`;
-    xhair.style.top = `${layout.top1}px`;
-    xhair.style.height = `${layout.bottom2 - layout.top1}px`;
-    if (rp != null) {
-      dot.style.display = 'block';
-      dot.style.left = `${x}px`;
-      dot.style.top = `${layout.y1(rp)}px`;
-    } else dot.style.display = 'none';
-    plot.querySelectorAll('.bar').forEach((b) => b.classList.toggle('dim', Number((b as SVGElement).dataset.i) !== idx));
+    xhair.style.top = `${layout.top}px`;
+    xhair.style.height = `${layout.bottom - layout.top}px`;
+    dotR.style.display = 'block';
+    dotR.style.left = `${x}px`;
+    dotR.style.top = `${layout.yR(rp)}px`;
     tip.replaceChildren();
     const d = el('div', 'tt-date');
-    d.textContent = `${monthYear(cfg.months[idx], true)}${cfg.partial && idx === n - 1 ? ' (parcial)' : ''}`;
+    d.textContent = dmy(fecha);
     tip.append(d);
-    const fila = (cls: string, valor: string, etiqueta: string) => {
-      const row = el('div', `tt-row ${cls}`);
-      const key = document.createElement('i');
-      const b = document.createElement('b');
-      b.textContent = valor;
-      const lbl = document.createElement('span');
-      lbl.textContent = etiqueta;
-      row.append(key, b, lbl);
-      tip.append(row);
-    };
-    if (rp != null) fila('s1', fmtValue(rp, 'pts'), 'riesgo país');
-    if (c != null) fila(c > 0 ? 'pos' : c < 0 ? 'neg' : 'zero', musd(c), c > 0 ? 'compras' : c < 0 ? 'ventas' : 'sin operaciones');
+    fila('s1', fmtValue(rp, 'pts'), 'riesgo país');
+    // Las compras se publican con unos días de demora: después del último dato no se muestran.
+    const j = cfg.acum.length && t <= finAcum + 3 * 864e5 ? nearestIndex(cfg.acum, t) : -1;
+    if (j >= 0) {
+      const [fa, va] = cfg.acum[j];
+      dotA.style.display = 'block';
+      dotA.style.left = `${layout.x(toTime(fa))}px`;
+      dotA.style.top = `${layout.yA(va)}px`;
+      fila('acum', musd(va), 'acumulado');
+      if (fa === fecha && j > 0) {
+        const dia = va - cfg.acum[j - 1][1];
+        if (Math.abs(dia) >= 0.5) fila(dia > 0 ? 'pos' : 'neg', musd(Math.abs(dia)), dia > 0 ? 'compró ese día' : 'vendió ese día');
+      }
+    } else dotA.style.display = 'none';
     tip.style.display = 'block';
     const tw = tip.offsetWidth;
     tip.style.left = `${Math.max(0, x + 14 + tw > width ? x - 14 - tw : x + 14)}px`;
-    tip.style.top = `${layout.top1}px`;
+    tip.style.top = `${layout.top}px`;
   };
   const hide = () => {
     idx = -1;
     tip.style.display = 'none';
     xhair.style.display = 'none';
-    dot.style.display = 'none';
-    plot.querySelectorAll('.bar').forEach((b) => b.classList.remove('dim'));
+    dotR.style.display = 'none';
+    dotA.style.display = 'none';
   };
   plot.addEventListener('pointermove', (e) => {
-    if (!layout) return;
+    if (!layout || !n) return;
     const r = plot.getBoundingClientRect();
-    const i = Math.floor((e.clientX - r.left - layout.left) / layout.band);
-    if (i < 0 || i >= n) return hide();
-    show(i);
+    const px = e.clientX - r.left;
+    if (px < layout.left || px > layout.right) return hide();
+    const t = layout.t0 + ((px - layout.left) / (layout.right - layout.left)) * (layout.t1 - layout.t0);
+    show(nearestIndex(cfg.riesgo, t));
   });
   plot.addEventListener('pointerleave', hide);
   plot.addEventListener('blur', hide);
@@ -310,7 +321,7 @@ export function mount(root: HTMLElement) {
   if (!plot || !cfgEl) return;
   const cfg: Cfg = JSON.parse(cfgEl.textContent || '{}');
   if (cfg.type === 'bar') setupBar(plot, cfg);
-  else if (cfg.type === 'dual') setupDual(plot, cfg);
+  else if (cfg.type === 'acum') setupAcum(plot, cfg);
   else setupLine(root, plot, cfg);
 }
 

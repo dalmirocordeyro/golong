@@ -104,7 +104,7 @@ export interface FxRate {
 export interface ComprasBcra {
   /** Fecha del último dato publicado (AAAA-MM-DD). El BCRA publica con 2 o 3 días hábiles de demora. */
   fecha: string;
-  /** Monto de cada día hábil (último año y medio). */
+  /** Monto de cada día hábil (hasta tres años). */
   diario: Point[];
   /** Suma de cada mes (clave AAAA-MM-01). */
   mensual: Point[];

@@ -142,7 +142,7 @@ export async function fetchComprasBcra(): Promise<ComprasBcra> {
   }
   return {
     fecha: diario[diario.length - 1][0],
-    diario: diario.slice(-400),
+    diario: diario.slice(-800),
     mensual: [...meses].sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => [k, Math.round(v * 10) / 10] as Point),
   };
 }

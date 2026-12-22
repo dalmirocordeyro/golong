@@ -236,99 +236,103 @@ export function renderBarChart(o: BarChartOpts): string {
   return p.join('');
 }
 
-// ── Dos paneles con meses compartidos (riesgo país + compras del BCRA) ──
+// ── Riesgo país (eje izquierdo) y compras acumuladas del BCRA (eje derecho), día por día ──
 
-export interface DualChartOpts {
-  /** claves AAAA-MM-01 */
-  months: string[];
-  /** panel de arriba: línea */
-  top: (number | null)[];
-  /** panel de abajo: columnas positivas/negativas */
-  bottom: (number | null)[];
-  topLabel: string;
-  bottomLabel: string;
-  /** la última columna es de un mes incompleto */
-  partial?: boolean;
+export interface AcumChartOpts {
+  riesgo: Point[];
+  /** Compras netas acumuladas del BCRA, en millones de US$ */
+  acum: Point[];
   width: number;
   height: number;
 }
 
-export function dualLayout(o: DualChartOpts) {
-  const n = Math.max(1, o.months.length);
-  const tv = o.top.filter((v): v is number => v != null);
-  const bv = o.bottom.filter((v): v is number => v != null);
-  const T = yDomain(tv.length ? tv : [0, 1], false, 3);
-  const B = yDomain(bv.length ? bv : [0, 1], true, 3);
-  const w = (v: number, f: ValueFormat, st: number) => fmtTick(v, f, st).length;
-  const tickW = Math.max(w(T.lo, 'pts', T.step), w(T.hi, 'pts', T.step), w(B.lo, 'num', B.step), w(B.hi, 'num', B.step)) * 6.4 + 10;
-  const left = Math.ceil(tickW);
-  const right = o.width - 8;
-  const band = (right - left) / n;
-  const cx = (i: number) => left + band * i + band / 2;
-  const top1 = 26;
-  const bottom1 = Math.round(o.height * 0.5);
-  const top2 = bottom1 + 40;
-  const bottom2 = o.height - 24;
-  const y1 = (v: number) => bottom1 - ((v - T.lo) / (T.hi - T.lo || 1)) * (bottom1 - top1);
-  const y2 = (v: number) => bottom2 - ((v - B.lo) / (B.hi - B.lo || 1)) * (bottom2 - top2);
-  const bw = Math.max(2, Math.min(22, band - 3));
-  return { n, T, B, left, right, band, cx, top1, bottom1, top2, bottom2, y1, y2, bw };
+/** Eje derecho con la misma cantidad de divisiones que el izquierdo, para que compartan la grilla. Incluye el cero. */
+function ejeAlineado(values: number[], divisiones: number) {
+  const min = Math.min(0, ...values);
+  const max = Math.max(0, ...values);
+  let paso = niceStep((max - min) / divisiones, 1);
+  for (let i = 0; i < 12; i++) {
+    const lo = Math.floor(min / paso) * paso;
+    if (lo + divisiones * paso >= max) return { lo, hi: lo + divisiones * paso, step: paso };
+    const m = paso / 10 ** Math.floor(Math.log10(paso));
+    paso = (m < 2 ? 2 : m < 5 ? 5 : 10) * 10 ** Math.floor(Math.log10(paso));
+  }
+  return yDomain(values, true, divisiones);
 }
 
-export function renderDualChart(o: DualChartOpts): string {
-  const L = dualLayout(o);
+export function acumLayout(o: AcumChartOpts) {
+  const R = yDomain(o.riesgo.length ? o.riesgo.map((p) => p[1]) : [0, 1], false, o.height < 260 ? 3 : 4);
+  const A = ejeAlineado(o.acum.length ? o.acum.map((p) => p[1]) : [0, 1], Math.round((R.hi - R.lo) / R.step));
+  const ancho = (lo: number, hi: number, f: ValueFormat, st: number) => Math.max(fmtTick(lo, f, st).length, fmtTick(hi, f, st).length) * 6.4 + 10;
+  const left = Math.ceil(ancho(R.lo, R.hi, 'pts', R.step));
+  const right = o.width - Math.ceil(ancho(A.lo, A.hi, 'num', A.step));
+  const top = 30;
+  const bottom = o.height - 24;
+  const extremos = [o.riesgo[0], o.riesgo[o.riesgo.length - 1], o.acum[0], o.acum[o.acum.length - 1]].filter(Boolean).map((p) => toTime(p[0]));
+  const t0 = Math.min(...extremos);
+  const t1 = Math.max(...extremos);
+  const x = (t: number) => left + ((t - t0) / (t1 - t0 || 1)) * (right - left);
+  const yR = (v: number) => bottom - ((v - R.lo) / (R.hi - R.lo || 1)) * (bottom - top);
+  const yA = (v: number) => bottom - ((v - A.lo) / (A.hi - A.lo || 1)) * (bottom - top);
+  return { R, A, left, right, top, bottom, t0, t1, x, yR, yA };
+}
+
+export function renderAcumChart(o: AcumChartOpts): string {
+  const L = acumLayout(o);
   const p: string[] = [];
   p.push(`<svg class="chart-svg" viewBox="0 0 ${o.width} ${o.height}" width="${o.width}" height="${o.height}" role="img" aria-hidden="true" focusable="false">`);
-  // panel de arriba
-  p.push(`<text class="panel-label" x="${L.left}" y="${L.top1 - 12}">${esc(o.topLabel)}</text>`);
-  for (let v = L.T.lo; v <= L.T.hi + L.T.step / 1000; v += L.T.step) {
-    const yy = r1(L.y1(v));
+  const angosto = o.width < 560;
+  // En pantallas angostas los dos rótulos van uno al lado del otro, como referencias.
+  p.push(`<text class="panel-label eje-r" x="${angosto ? 4 : L.left}" y="14">${angosto ? 'Riesgo país (pts)' : 'Riesgo país (puntos)'}</text>`);
+  p.push(angosto
+    ? `<text class="panel-label eje-a" x="${o.width - 4}" y="14" text-anchor="end">Compras acum. (US$ M)</text>`
+    : `<text class="panel-label eje-a" x="${L.right}" y="14" text-anchor="end">Compras acumuladas del BCRA (millones de US$)</text>`);
+  // Grilla del riesgo país; el eje de las compras lleva solo sus números a la derecha.
+  for (let v = L.R.lo; v <= L.R.hi + L.R.step / 1000; v += L.R.step) {
+    const yy = r1(L.yR(v));
     p.push(`<line class="grid" x1="${L.left}" x2="${L.right}" y1="${yy}" y2="${yy}"/>`);
-    p.push(`<text class="tick" x="${L.left - 8}" y="${yy + 3.5}" text-anchor="end">${esc(fmtTick(v, 'pts', L.T.step))}</text>`);
+    p.push(`<text class="tick eje-r" x="${L.left - 8}" y="${yy + 3.5}" text-anchor="end">${esc(fmtTick(v, 'pts', L.R.step))}</text>`);
   }
-  let d = '';
-  let pen = false;
-  let last: { x: number; y: number; v: number } | null = null;
-  o.top.forEach((v, i) => {
-    if (v == null) { pen = false; return; }
-    const x = r1(L.cx(i));
-    const y = r1(L.y1(v));
-    d += `${pen ? 'L' : 'M'}${x} ${y}`;
-    pen = true;
-    last = { x, y, v };
-  });
-  if (d) p.push(`<path class="line s1" d="${d}"/>`);
-  if (last) {
-    const e = last as { x: number; y: number; v: number };
-    p.push(`<circle class="end s1" cx="${e.x}" cy="${e.y}" r="4"/>`);
-    const ly = e.y - 10 < L.top1 + 6 ? e.y + 18 : e.y - 10;
-    p.push(`<text class="end-label" x="${r1(e.x - 6)}" y="${r1(ly)}" text-anchor="end">${esc(fmtValue(e.v, 'pts'))}</text>`);
+  for (let v = L.A.lo; v <= L.A.hi + L.A.step / 1000; v += L.A.step) {
+    p.push(`<text class="tick eje-a" x="${L.right + 8}" y="${r1(L.yA(v)) + 3.5}">${esc(fmtTick(v, 'num', L.A.step))}</text>`);
   }
-  // panel de abajo
-  p.push(`<text class="panel-label" x="${L.left}" y="${L.top2 - 14}">${esc(o.bottomLabel)}</text>`);
-  for (let v = L.B.lo; v <= L.B.hi + L.B.step / 1000; v += L.B.step) {
-    const yy = r1(L.y2(v));
-    p.push(`<line class="${Math.abs(v) < 1e-9 ? 'baseline' : 'grid'}" x1="${L.left}" x2="${L.right}" y1="${yy}" y2="${yy}"/>`);
-    p.push(`<text class="tick" x="${L.left - 8}" y="${yy + 3.5}" text-anchor="end">${esc(fmtTick(v, 'num', L.B.step))}</text>`);
+  p.push(`<line class="baseline" x1="${L.left}" x2="${L.right}" y1="${L.bottom}" y2="${L.bottom}"/>`);
+  for (const tk of xTicks(L.t0, L.t1, o.width)) {
+    const xx = r1(L.x(tk.t));
+    if (xx < L.left + 12 || xx > L.right - 12) continue;
+    p.push(`<text class="tick" x="${xx}" y="${L.bottom + 16}" text-anchor="middle">${esc(tk.label)}</text>`);
   }
-  const y0 = L.y2(0);
-  o.bottom.forEach((v, i) => {
-    if (v == null || v === 0) return;
-    const x = L.cx(i) - L.bw / 2;
-    const yv = L.y2(v);
-    const h = Math.abs(y0 - yv);
-    const r = Math.min(3, h, L.bw / 2);
-    const s = v > 0 ? 1 : -1;
-    const path = `M${r1(x)} ${r1(y0)}V${r1(yv + s * r)}Q${r1(x)} ${r1(yv)} ${r1(x + r)} ${r1(yv)}H${r1(x + L.bw - r)}Q${r1(x + L.bw)} ${r1(yv)} ${r1(x + L.bw)} ${r1(yv + s * r)}V${r1(y0)}Z`;
-    const cls = `bar ${v > 0 ? 'pos' : 'neg'}${o.partial && i === o.months.length - 1 ? ' partial' : ''}`;
-    p.push(`<path class="${cls}" data-i="${i}" d="${path}"/>`);
-  });
-  // eje X compartido
-  const every = Math.max(1, Math.ceil(L.n / Math.max(2, Math.floor(o.width / 64))));
-  o.months.forEach((k, i) => {
-    if ((L.n - 1 - i) % every !== 0) return;
-    p.push(`<text class="tick" x="${r1(L.cx(i))}" y="${L.bottom2 + 16}" text-anchor="middle">${esc(monthShortYear(k))}</text>`);
-  });
+  // Compras acumuladas: área verde sobre cero y roja debajo (cuando el acumulado da ventas).
+  if (o.acum.length > 1) {
+    const y0 = r1(L.yA(0));
+    const d = o.acum.map((q, i) => `${i ? 'L' : 'M'}${r1(L.x(toTime(q[0])))} ${r1(L.yA(q[1]))}`).join('');
+    const xa = r1(L.x(toTime(o.acum[0][0])));
+    const xb = r1(L.x(toTime(o.acum[o.acum.length - 1][0])));
+    p.push(`<clipPath id="acum-sobre"><rect x="0" y="0" width="${o.width}" height="${y0}"/></clipPath>`);
+    p.push(`<clipPath id="acum-bajo"><rect x="0" y="${y0}" width="${o.width}" height="${o.height - y0}"/></clipPath>`);
+    p.push(`<path class="acum-area pos" clip-path="url(#acum-sobre)" d="${d}L${xb} ${y0}L${xa} ${y0}Z"/>`);
+    p.push(`<path class="acum-area neg" clip-path="url(#acum-bajo)" d="${d}L${xb} ${y0}L${xa} ${y0}Z"/>`);
+    if (L.A.lo < 0) p.push(`<line class="ref" x1="${L.left}" x2="${L.right}" y1="${y0}" y2="${y0}"/>`);
+    p.push(`<path class="acum-line" d="${d}"/>`);
+  }
+  if (o.riesgo.length > 1) {
+    p.push(`<path class="line s1" d="${o.riesgo.map((q, i) => `${i ? 'L' : 'M'}${r1(L.x(toTime(q[0])))} ${r1(L.yR(q[1]))}`).join('')}"/>`);
+  }
+  // Últimos valores
+  const fin: { x: number; y: number; label: string; cls: string }[] = [];
+  const ur = o.riesgo[o.riesgo.length - 1];
+  const ua = o.acum[o.acum.length - 1];
+  if (ur) fin.push({ x: L.x(toTime(ur[0])), y: L.yR(ur[1]), label: fmtValue(ur[1], 'pts'), cls: 's1' });
+  if (ua) fin.push({ x: L.x(toTime(ua[0])), y: L.yA(ua[1]), label: `US$ ${num(ua[1], 0)} M`, cls: 'acum' });
+  const puestos: number[] = [];
+  for (const e of fin) {
+    p.push(`<circle class="end ${e.cls}" cx="${r1(e.x)}" cy="${r1(e.y)}" r="4"/>`);
+    let ly = e.y - 10 < L.top + 8 ? e.y + 18 : e.y - 10;
+    if (puestos.some((q) => Math.abs(q - ly) < 15)) ly = ly < e.y ? e.y + 18 : e.y - 10;
+    if (puestos.some((q) => Math.abs(q - ly) < 15)) continue;
+    puestos.push(ly);
+    p.push(`<text class="end-label" x="${r1(e.x - 6)}" y="${r1(ly)}" text-anchor="end">${esc(e.label)}</text>`);
+  }
   p.push('</svg>');
   return p.join('');
 }

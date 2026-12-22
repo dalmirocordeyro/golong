@@ -1,37 +1,118 @@
 ---
-// Riesgo país (promedio mensual) y compras netas de divisas del BCRA, mes a mes.
-import { renderDualChart } from '../lib/chart';
-import { cruceMensual, lecturas } from '../lib/bcra';
-import { dmy } from '../lib/format';
+// Riesgo país y compras de divisas del BCRA.
+// 1) Día por día: el riesgo país y lo que el BCRA compró, sumado desde el inicio del período.
+// 2) Mes a mes: cada mes es un punto (cuánto compró y cuánto se movió el riesgo país), con la tendencia.
+import { niceStep, renderAcumChart } from '../lib/chart';
+import { cruceDiario, cruceMensual, lecturas, mesCorto, musd, type MesCruce } from '../lib/bcra';
+import { dmy, monthShortYear, monthYear, num } from '../lib/format';
 import type { ComprasBcra, Point } from '../lib/types';
 
-interface Props { riesgo: Point[]; bcra: ComprasBcra; meses?: number; height?: number }
-const { riesgo, bcra, meses = 24, height = 380 } = Astro.props;
+interface Props { riesgo: Point[]; bcra: ComprasBcra; meses?: number }
+const { riesgo, bcra, meses = 24 } = Astro.props;
 
-const cruce = cruceMensual(riesgo, bcra, meses);
-const items = lecturas(cruce, bcra);
-const cfg = {
-  type: 'dual',
-  months: cruce.map((m) => m.mes),
-  top: cruce.map((m) => (m.riesgo == null ? null : Math.round(m.riesgo))),
-  bottom: cruce.map((m) => m.compras),
-  topLabel: 'Riesgo país (puntos, promedio del mes)',
-  bottomLabel: 'Compras netas del BCRA (millones de US$)',
-  partial: cruce[cruce.length - 1]?.parcial ?? false,
-  height,
-};
-const svg = renderDualChart({ ...cfg, width: 800 });
+const diario = cruceDiario(riesgo, bcra, meses);
+const mensual = cruceMensual(riesgo, bcra, meses);
+const items = lecturas(mensual, bcra, riesgo);
+const cfg = { type: 'acum', riesgo: diario.riesgo, acum: diario.acum, height: 360 };
+const svg = renderAcumChart({ ...cfg, width: 800 });
 const json = JSON.stringify(cfg).replace(/</g, '\\u003c');
+
+const r1 = (n: number) => Math.round(n * 10) / 10;
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Eje con números redondos que incluye el cero. */
+function eje(valores: number[], marcas: number) {
+  const min = Math.min(0, ...valores);
+  const max = Math.max(0, ...valores);
+  const paso = niceStep((max - min) * 1.1 || 1, marcas);
+  const lo = Math.floor((min - (max - min) * 0.04) / paso) * paso;
+  const hi = Math.ceil((max + (max - min) * 0.04) / paso) * paso;
+  return { lo: Math.min(lo, 0), hi: Math.max(hi, 0), paso };
+}
+
+function dispersion(ms: MesCruce[], W: number, H: number, chico: boolean): string {
+  const izq = chico ? 40 : 52;
+  const der = chico ? 18 : 26;
+  const arr = 10;
+  const aba = chico ? 38 : 42;
+  const X = eje(ms.map((m) => m.compras), chico ? 3 : 5);
+  const Y = eje(ms.map((m) => m.cambio), 4);
+  const x = (v: number) => izq + ((v - X.lo) / (X.hi - X.lo)) * (W - izq - der);
+  const y = (v: number) => arr + ((Y.hi - v) / (Y.hi - Y.lo)) * (H - arr - aba);
+  const p: string[] = [];
+  const x0 = r1(x(0));
+  const y0 = r1(y(0));
+  // Fondo: arriba del cero el riesgo país subió (rojo), abajo bajó (verde).
+  p.push(`<rect class="f-sube" x="${izq}" y="${arr}" width="${W - izq - der}" height="${r1(y0 - arr)}"/>`);
+  p.push(`<rect class="f-baja" x="${izq}" y="${y0}" width="${W - izq - der}" height="${r1(H - aba - y0)}"/>`);
+  for (let v = Y.lo; v <= Y.hi + Y.paso / 1000; v += Y.paso) {
+    const yy = r1(y(v));
+    p.push(`<line class="${Math.abs(v) < 1e-9 ? 'baseline' : 'grid'}" x1="${izq}" x2="${W - der}" y1="${yy}" y2="${yy}"/>`);
+    p.push(`<text class="tick" x="${izq - 6}" y="${yy + 3.5}" text-anchor="end">${v > 0 ? '+' : ''}${num(v, 0)}</text>`);
+  }
+  for (let v = X.lo; v <= X.hi + X.paso / 1000; v += X.paso) {
+    const xx = r1(x(v));
+    if (Math.abs(v) < 1e-9) p.push(`<line class="baseline" x1="${xx}" x2="${xx}" y1="${arr}" y2="${H - aba}"/>`);
+    const ancla = xx < izq + 14 ? 'start' : xx > W - der - 14 ? 'end' : 'middle';
+    p.push(`<text class="tick" x="${xx}" y="${H - aba + 15}" text-anchor="${ancla}">${num(v, 0)}</text>`);
+  }
+  p.push(`<text class="eje-t" x="${r1((izq + W - der) / 2)}" y="${H - 6}" text-anchor="middle">${chico ? 'Compras del BCRA en el mes (US$ M)' : 'Compras netas del BCRA en el mes (millones de US$) · a la izquierda del cero, ventas'}</text>`);
+  p.push(`<text class="eje-t" transform="translate(11 ${r1((arr + H - aba) / 2)}) rotate(-90)" text-anchor="middle">${chico ? 'Cambio del riesgo país (pts)' : 'Cambio del riesgo país en el mes (puntos)'}</text>`);
+
+  // Cuántos meses hay en cada cuadrante, en las esquinas.
+  const cuenta = (f: (m: MesCruce) => boolean) => ms.filter(f).length;
+  const rotulos: [boolean, boolean, string, number][] = [
+    [true, true, 'Compró y subió', cuenta((m) => m.compras > 0 && m.cambio > 0)],
+    [true, false, 'Compró y bajó', cuenta((m) => m.compras > 0 && m.cambio < 0)],
+    [false, true, 'Vendió y subió', cuenta((m) => m.compras < 0 && m.cambio > 0)],
+    [false, false, 'Vendió y bajó', cuenta((m) => m.compras < 0 && m.cambio < 0)],
+  ];
+  for (const [derecha, arriba, texto, n] of rotulos) {
+    if (!derecha && X.lo >= 0) continue;
+    const tx = derecha ? W - der - 6 : izq + 6;
+    const ty = arriba ? arr + 15 : H - aba - 8;
+    p.push(`<text class="cuad ${arriba ? 'sube' : 'baja'}" x="${tx}" y="${ty}" text-anchor="${derecha ? 'end' : 'start'}">${texto} · ${n} ${n === 1 ? 'mes' : 'meses'}</text>`);
+  }
+
+  // Tendencia (mínimos cuadrados), recortada al área del gráfico.
+  const n = ms.length;
+  const mx = ms.reduce((s, m) => s + m.compras, 0) / n;
+  const my = ms.reduce((s, m) => s + m.cambio, 0) / n;
+  const sxx = ms.reduce((s, m) => s + (m.compras - mx) ** 2, 0);
+  if (sxx > 0) {
+    const b = ms.reduce((s, m) => s + (m.compras - mx) * (m.cambio - my), 0) / sxx;
+    const a = my - b * mx;
+    p.push(`<clipPath id="rc-${chico ? 'c' : 'e'}"><rect x="${izq}" y="${arr}" width="${W - izq - der}" height="${H - arr - aba}"/></clipPath>`);
+    p.push(`<line class="tendencia" clip-path="url(#rc-${chico ? 'c' : 'e'})" x1="${r1(x(X.lo))}" y1="${r1(y(a + b * X.lo))}" x2="${r1(x(X.hi))}" y2="${r1(y(a + b * X.hi))}"/>`);
+  }
+
+  // Un punto por mes; el último lleva su nombre.
+  ms.forEach((m, i) => {
+    const t = `${mesCorto(m.mes)}${m.parcial ? ' (parcial)' : ''}: ${m.compras >= 0 ? 'compró' : 'vendió'} ${musd(Math.abs(m.compras))}; el riesgo país ${m.cambio < 0 ? 'bajó' : 'subió'} ${num(Math.abs(m.cambio), 0)} puntos`;
+    const cx = r1(x(m.compras));
+    const cy = r1(y(m.cambio));
+    p.push(`<circle class="pt ${m.cambio < 0 ? 'baja' : 'sube'}${m.parcial ? ' parcial' : ''}${i === n - 1 ? ' ultimo' : ''}" cx="${cx}" cy="${cy}" r="${chico ? 4.5 : 5.5}"><title>${esc(t)}</title></circle>`);
+    if (i === n - 1) {
+      const aIzq = cx > W - der - 70;
+      p.push(`<text class="pt-txt" x="${aIzq ? cx - 9 : cx + 9}" y="${cy + 4}" text-anchor="${aIzq ? 'end' : 'start'}">${esc(monthShortYear(m.mes))}</text>`);
+    }
+  });
+  return `<svg class="rc-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cada mes como un punto: compras del BCRA y cambio del riesgo país">${p.join('')}</svg>`;
+}
+
+const hayMeses = mensual.length >= 6;
+const dispEsc = hayMeses ? dispersion(mensual, 900, 400, false) : '';
+const dispCel = hayMeses ? dispersion(mensual, 360, 320, true) : '';
 ---
-{cruce.length >= 6 && (
-  <div class="card chart-card" data-chart>
+{diario.acum.length > 20 && (
+  <div class="card chart-card rc" data-chart>
     <div class="chart-toolbar">
       <div>
         <h2>Riesgo país y compras de dólares del BCRA</h2>
-        <p class="muted mt-0" style="font-size:.86rem;margin-top:2px">Mes a mes, últimos {cruce.length} meses. Las columnas verdes son compras y las rojas, ventas.</p>
+        <p class="muted mt-0" style="font-size:.86rem;margin-top:2px">Desde {monthYear(diario.desde, true)}: el riesgo país día por día y lo que el BCRA fue comprando en el mercado de cambios, sumado. Si la línea verde sube, el BCRA está comprando; si baja, vendiendo.</p>
       </div>
     </div>
-    <div class="chart" tabindex="0" role="img" aria-label="Riesgo país promedio y compras netas de divisas del Banco Central por mes. Usá las flechas para recorrer los meses." set:html={svg} />
+    <div class="chart" tabindex="0" role="img" aria-label="Riesgo país diario y compras netas acumuladas del Banco Central. Usá las flechas para recorrer los días." set:html={svg} />
     <script type="application/json" set:html={json} />
     {items.length > 0 && (
       <div class="chart-stats lecturas">
@@ -44,7 +125,15 @@ const json = JSON.stringify(cfg).replace(/</g, '\\u003c');
         ))}
       </div>
     )}
-    <p class="chart-note">Las dos series se muestran juntas para compararlas; que se muevan a la par no implica que una cause la otra. Compras netas de divisas del Banco Central en el mercado de cambios, según el BCRA (último dato: {dmy(bcra.fecha)}).</p>
+    {hayMeses && (
+      <div class="rc-mes">
+        <h3>Mes a mes: ¿bajó el riesgo país cuando el BCRA compró?</h3>
+        <p class="muted">Cada punto es un mes de los últimos {mensual.length}. A la derecha del cero, los meses en que el BCRA compró; debajo, los meses en que el riesgo país bajó (verde). La línea punteada es la tendencia: si baja hacia la derecha, los meses de más compras coincidieron con bajas del riesgo país.</p>
+        <div class="rc-esc" set:html={dispEsc} />
+        <div class="rc-cel" set:html={dispCel} />
+      </div>
+    )}
+    <p class="chart-note">Que dos series se muevan juntas no quiere decir que una cause la otra: al riesgo país lo mueven también la política, los vencimientos de deuda y lo que pasa afuera. Compras netas de divisas del Banco Central en el mercado de cambios, según el BCRA (último dato: {dmy(bcra.fecha)}). El cambio mensual del riesgo país es el último dato de cada mes contra el último del mes anterior.</p>
   </div>
 )}
 <script>

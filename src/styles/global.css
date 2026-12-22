@@ -784,3 +784,34 @@ button.fav:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; 
 .rde-tabla td:first-child, .rde-tabla th:first-child { text-align: left; }
 .rde-ahora { margin: 0; font-size: 0.86rem; line-height: 1.5; }
 
+/* ───────────── Riesgo país y compras del BCRA ───────────── */
+.chart-svg .panel-label.eje-r, .chart-svg .tick.eje-r { fill: var(--s1); }
+.chart-svg .panel-label.eje-a { fill: var(--up); }
+.chart-svg .tick.eje-a { fill: color-mix(in srgb, var(--up) 75%, var(--tick)); }
+.chart-svg .acum-line { fill: none; stroke: var(--up); stroke-width: 2; stroke-linejoin: round; }
+.chart-svg .acum-area { stroke: none; }
+.chart-svg .acum-area.pos { fill: var(--up); opacity: 0.12; }
+.chart-svg .acum-area.neg { fill: var(--down); opacity: 0.14; }
+.chart-svg .end.acum, .chart .hdot.acum, .tooltip .tt-row.acum { --c: var(--up); }
+.rc-mes { border-top: 1px solid var(--border); padding-top: 14px; }
+.rc-mes h3 { margin: 0 0 4px; font-size: 0.95rem; }
+.rc-mes p { margin: 0 0 10px; font-size: 0.84rem; }
+.rc-svg { display: block; width: 100%; height: auto; }
+.rc-cel { display: none; }
+@media (max-width: 639px) { .rc-esc { display: none; } .rc-cel { display: block; } }
+.rc-svg .grid { stroke: var(--grid); stroke-width: 1; shape-rendering: crispEdges; }
+.rc-svg .baseline { stroke: var(--baseline); stroke-width: 1; shape-rendering: crispEdges; }
+.rc-svg .tick { fill: var(--tick); font-size: 11px; font-variant-numeric: tabular-nums; }
+.rc-svg .eje-t { fill: var(--text-2); font-size: 11px; font-weight: 600; }
+.rc-svg .f-sube { fill: color-mix(in srgb, var(--down) 6%, transparent); }
+.rc-svg .f-baja { fill: color-mix(in srgb, var(--up) 6%, transparent); }
+.rc-svg .cuad { font-size: 11px; font-weight: 600; opacity: 0.85; }
+.rc-svg .cuad.sube { fill: var(--down); }
+.rc-svg .cuad.baja { fill: var(--up); }
+.rc-svg .tendencia { stroke: var(--text); stroke-width: 1.4; stroke-dasharray: 5 4; opacity: 0.55; }
+.rc-svg .pt { stroke: var(--surface); stroke-width: 1.5; }
+.rc-svg .pt.baja { fill: var(--up); }
+.rc-svg .pt.sube { fill: var(--down); }
+.rc-svg .pt.parcial { fill-opacity: 0.45; stroke: var(--text); stroke-dasharray: 2 2; }
+.rc-svg .pt.ultimo { stroke: var(--text); stroke-width: 2; }
+.rc-svg .pt-txt { fill: var(--text); font-size: 11.5px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
