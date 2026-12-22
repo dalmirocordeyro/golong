@@ -744,16 +744,15 @@ button.fav:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; 
 .rde-cab h2 { margin: 0 0 2px; }
 .rde-cab p { margin: 0 0 12px; font-size: 0.86rem; }
 .rde-grilla { display: grid; gap: 12px; }
-@media (min-width: 1000px) { .rde-grilla { grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; } }
-.rde-graf { padding: 10px 8px 6px; display: flex; align-items: center; }
-.rde-graf > div { width: 100%; }
+@media (min-width: 760px) { .rde-grilla { gap: 16px; } }
+.rde-graf { padding: 10px 8px 6px; }
 .rde-svg { display: block; width: 100%; height: auto; }
 .rde-cel { display: none; }
 @media (max-width: 639px) { .rde-esc { display: none; } .rde-cel { display: block; } }
 .rde-svg text { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
 .rde-svg .eje { stroke: var(--grid); stroke-width: 1; shape-rendering: crispEdges; }
-.rde-svg .f-arriba { fill: var(--down-wash); }
-.rde-svg .f-abajo { fill: color-mix(in srgb, var(--s1) 9%, transparent); }
+.rde-svg .f-arriba { fill: color-mix(in srgb, var(--down) 7%, transparent); }
+.rde-svg .f-abajo { fill: color-mix(in srgb, var(--s1) 7%, transparent); }
 .rde-svg path { fill: none; stroke-width: 1.4; stroke-linejoin: round; }
 .rde-svg .l-arriba { stroke: var(--down); }
 .rde-svg .l-abajo { stroke: var(--s1); }
@@ -766,10 +765,9 @@ button.fav:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; 
 .rde-svg .et, .rde-svg .et-s { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
 .rde-svg .et { font-size: 16px; font-weight: 700; }
 .rde-svg .et.arriba, .rde-svg .et-s.arriba { fill: var(--down); }
-.rde-esc .rde-svg text { font-size: 13px; }
-.rde-esc .rde-svg .et { font-size: 19px; }
 .rde-svg .et.abajo, .rde-svg .et-s.abajo { fill: var(--s1); }
-.rde-lado { display: grid; gap: 12px; align-content: start; }
+.rde-lado { display: grid; gap: 12px; }
+@media (min-width: 900px) { .rde-lado { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
 .rde-caja h3 { margin: 0 0 10px; font-size: 0.82rem; }
 .rde-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .rde-dos b { display: block; font-size: 1.75rem; line-height: 1.1; font-variant-numeric: tabular-nums; }

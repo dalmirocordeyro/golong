@@ -97,7 +97,7 @@ function grafico(m: Medidas): string {
   return `<svg class="rde-svg" viewBox="0 0 ${m.w} ${m.h}" role="img" aria-label="Riesgo país desde ${a.inicio.slice(0, 4)}, en escala logarítmica, con el nivel de hoy marcado">${partes.join('')}</svg>`;
 }
 
-const escritorio = grafico({ id: 'rde-e', w: 900, h: 600, izq: 50, der: 58, arr: 12, aba: 26, pasoAnios: 2, marcasY: [200, 300, 500, 1000, 2000, 3000, 5000, 7000], etiqueta: 0.27 });
+const escritorio = grafico({ id: 'rde-e', w: 900, h: 420, izq: 50, der: 58, arr: 12, aba: 26, pasoAnios: 2, marcasY: [200, 300, 500, 1000, 2000, 3000, 5000, 7000], etiqueta: 0.3 });
 const celular = grafico({ id: 'rde-c', w: 380, h: 300, izq: 38, der: 46, arr: 10, aba: 24, pasoAnios: 5, marcasY: [200, 500, 1000, 2000, 5000], etiqueta: 0.24 });
 
 const r = a.resumen;
