@@ -197,11 +197,11 @@ export async function hacienda(pedir: PedirMag, hoy = hoyAr()): Promise<Hacienda
     porFecha.set(r.fecha, d);
   }
   const dias = [...porFecha.values()].sort((a, b) => a.fecha.localeCompare(b.fecha));
-  // Rueda: día con hacienda suficiente para que el MAG calcule el índice general.
-  const ruedas = dias.filter((d) => d.igmag != null && (d.cabezas ?? 0) >= 300);
+  // Rueda: el día más nuevo con hacienda vendida y precios por categoría. El MAG calcula el INMAG y el IGMAG
+  // al cierre y solo si entra suficiente hacienda, así que la rueda de hoy aparece antes que sus índices.
+  const ruedas = dias.filter((d) => (d.cabezas ?? 0) > 0);
   if (!ruedas.length) throw new Error(`MAG: no encuentro ruedas (${dias.length} días leídos)`);
-  // De la más nueva a la más vieja, la primera con precios por categoría.
-  for (const r of ruedas.slice(-3).reverse()) {
+  for (const r of ruedas.slice(-4).reverse()) {
     const { grupos, total } = leerCategorias(await consultarMag(pedir, MAG_CATEGORIAS, r.fecha, r.fecha));
     if (!grupos.length) continue;
     return {

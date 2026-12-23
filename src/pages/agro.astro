@@ -4,7 +4,7 @@ import LineChart from '../components/LineChart.astro';
 import Updated from '../components/Updated.astro';
 import { getAgro } from '../lib/agro';
 import { getSiteData } from '../lib/data';
-import { categoriasHtml, diaCorto, pizarraHtml, resumenHtml } from '../lib/agro-html';
+import { categoriasHtml, diaCorto, notaRueda, pizarraHtml, resumenHtml } from '../lib/agro-html';
 import { valorHtml, variacionHtml } from '../lib/indicadores-fmt';
 import { valueAt } from '../lib/series';
 import type { Point } from '../lib/types';
@@ -41,7 +41,7 @@ const metaJson = JSON.stringify(meta).replace(/</g, '\\u003c');
 
     <section class="section card">
       <h2 class="card-title">Kilo vivo por categoría</h2>
-      <p class="muted" style="margin:2px 0 10px;font-size:.86rem">Rueda del <span data-agro="fecha">{h ? diaCorto(h.fecha) : ''}</span>. Pesos por kilo vivo.</p>
+      <p class="muted" style="margin:2px 0 10px;font-size:.86rem">Rueda del <span data-agro="fecha">{h ? diaCorto(h.fecha) : ''}</span>. Pesos por kilo vivo.<span data-agro="nota">{h ? notaRueda(h) : ''}</span></p>
       <div class="tbl-wrap">
         <table class="tbl agro-tbl">
           <caption class="visually-hidden">Precio del kilo vivo por categoría en el Mercado Agroganadero</caption>

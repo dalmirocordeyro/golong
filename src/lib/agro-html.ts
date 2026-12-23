@@ -26,6 +26,13 @@ export function resumenHtml(h: Hacienda, mayorista: number | null): string {
   return partes.join('');
 }
 
+/** Aviso cuando la rueda que se muestra todavía no tiene su INMAG (el MAG lo calcula al cierre). */
+export function notaRueda(h: Hacienda): string {
+  return h.inmag && h.inmag.fecha < h.fecha
+    ? ` El INMAG de esta rueda todavía no está: el Mercado Agroganadero lo publica al cierre y solo si entra suficiente hacienda.`
+    : '';
+}
+
 /** Cuerpo de la tabla de precios por categoría: una fila por grupo y debajo sus categorías. */
 export function categoriasHtml(h: Hacienda): string {
   const filas: string[] = [];

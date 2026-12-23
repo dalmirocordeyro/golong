@@ -1,7 +1,7 @@
 // Hacienda y pizarra de granos en vivo: cada 5 minutos, mientras la página está visible, pide /api/agro
 // (ver worker/index.js) y rearma los recuadros y las tablas si cambió algo.
 import type { Grano, Hacienda } from '../lib/agro-fuentes';
-import { categoriasHtml, diaCorto, pizarraHtml, resumenHtml } from '../lib/agro-html';
+import { categoriasHtml, diaCorto, notaRueda, pizarraHtml, resumenHtml } from '../lib/agro-html';
 import { refreshTimes } from './relative-time';
 
 const caja = document.querySelector<HTMLElement>('[data-agro-hacienda]');
@@ -28,6 +28,8 @@ async function actualizar() {
       if (resumen) resumen.innerHTML = resumenHtml(h, mayorista);
       if (categorias) categorias.innerHTML = categoriasHtml(h);
       document.querySelectorAll<HTMLElement>('[data-agro="fecha"]').forEach((el) => (el.textContent = diaCorto(h.fecha)));
+      const nota = caja.querySelector<HTMLElement>('[data-agro="nota"]');
+      if (nota) nota.textContent = notaRueda(h);
     }
     if (d.pizarra?.length && pizarra) {
       pizarra.innerHTML = pizarraHtml(d.pizarra, mayorista);
