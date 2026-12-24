@@ -32,6 +32,8 @@ export const BYMA_CAUCIONES_URL = 'https://open.bymadata.com.ar/vanoms-be-core/r
 export const BYMA_CAUCIONES_BODY = JSON.stringify({ excludeZeroPxAndQty: true, T2: true, T1: false, T0: false });
 // Índices de la bolsa: MSCI Merval y MSCI BYMA General (desde el 19/10/2026 los calcula MSCI).
 export const BYMA_INDICES_URL = 'https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/index-price';
+// Cierres diarios de una especie ("VSCVD 24HS"). Sirve para las ONs, que data912 no tiene.
+export const BYMA_HISTORIA_URL = 'https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/chart/historical-series/history';
 
 export interface BymaCaucion {
   underlyingSymbol: string; daysToMaturity: number; maturityDate: string; trade: number; closingPrice: number;

@@ -1,6 +1,8 @@
 // Al tocar una fila de la tabla se abre, debajo, el gráfico histórico de esa especie
-// (cierre diario de data912, vía /api/historia del Worker). Lo usan las páginas de bonos y acciones.
+// (cierre diario de data912, vía /api/historia del Worker; las ONs, directo de BYMA). Lo usan las páginas de bonos,
+// acciones, letras y obligaciones negociables.
 import { mount } from './charts';
+import { BYMA_HISTORIA_URL } from '../lib/sources-client';
 
 export interface FilaGrafico {
   /** Título del cuadro, p. ej. "AL30 · Bonar 2030" */
@@ -10,8 +12,8 @@ export interface FilaGrafico {
   /** Especie en data912 (AL30D para el precio en dólares) */
   especie: string;
   formato: 'usd' | 'ars';
-  /** Panel de data912: bonos (por defecto) o acciones */
-  tipo?: 'bonds' | 'stocks';
+  /** Panel de data912: bonos (por defecto) o acciones; byma para las ONs */
+  tipo?: 'bonds' | 'stocks' | 'byma';
 }
 
 type Punto = [string, number];
@@ -28,8 +30,22 @@ function cerrar() {
   abierta = null;
 }
 
+/** Cierres diarios de BYMA de los últimos cinco años, en plazo 24 hs. */
+async function historiaByma(especie: string): Promise<Punto[]> {
+  const hasta = Math.floor(Date.now() / 1000);
+  const r = await fetch(`${BYMA_HISTORIA_URL}?symbol=${encodeURIComponent(`${especie} 24HS`)}&resolution=D&from=${hasta - 1830 * 86400}&to=${hasta}`);
+  if (!r.ok) throw new Error(String(r.status));
+  const j: { s?: string; t?: number[]; c?: number[] } = await r.json();
+  if (j.s === 'no_data') throw new Error('sin-historia');
+  // Cada rueda viene a la medianoche de Buenos Aires (03:00 UTC).
+  const p = (j.t ?? []).map((t, i) => [new Date((t - 3 * 3600) * 1000).toISOString().slice(0, 10), j.c?.[i] ?? 0] as Punto).filter(([, v]) => v > 0);
+  if (p.length < 5) throw new Error('sin datos');
+  return p;
+}
+
 function historia(g: FilaGrafico): Promise<Punto[]> {
   const clave = `${g.tipo ?? 'bonds'}/${g.especie}`;
+  if (!cache.has(clave) && g.tipo === 'byma') cache.set(clave, historiaByma(g.especie));
   if (!cache.has(clave)) {
     cache.set(
       clave,

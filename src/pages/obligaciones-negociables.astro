@@ -11,6 +11,13 @@ import type { Quote } from '../lib/types';
 
 const data = await getSiteData();
 const ons = data.ons ?? [];
+// Al tocar una fila se abre su gráfico (cierres de BYMA, ver src/scripts/graficos-filas.ts).
+const graficos = Object.fromEntries(
+  ons.map((r) => [
+    r.symbol,
+    { titulo: `${r.symbol.replace(/D$/, '')} · ${emisorOn(r.symbol)}`, nota: 'Precio en dólares MEP cada 100 nominales, al cierre de cada rueda en BYMA.', especie: r.symbol, formato: 'usd', tipo: 'byma' },
+  ]),
+);
 const cols: Column<Quote>[] = [
   { key: 'sym', label: 'ON', v: (r) => r.symbol, html: (r) => `<span class="sym">${escapeHtml(r.symbol.replace(/D$/, ''))}<small>${escapeHtml(emisorOn(r.symbol))}</small></span>` },
   { key: 'precio', label: 'Precio US$', v: (r) => r.price, html: (r) => `US$${price(r.price)}`, m: (r) => `${r.symbol}:c`, mf: 'usd' },
@@ -23,7 +30,7 @@ const cols: Column<Quote>[] = [
 <Base title="Obligaciones negociables hoy: ONs en dólares de YPF, Vista, Pampa y más" description="Precio de las obligaciones negociables (ONs) en dólares MEP que más se operan en BYMA: YPF, Vista, Pampa, TGS, Telecom, Pan American y otras, con variación y monto, actualizado solo." crumbs={[{ label: 'Obligaciones negociables', href: '/obligaciones-negociables' }]}>
   <section class="page-head">
     <h1>Obligaciones negociables</h1>
-    <p class="lead">Bonos de empresas en dólares: las {ons.length} más operadas del día. Precio en dólares MEP cada 100 nominales, con demora.</p>
+    <p class="lead">Bonos de empresas en dólares: las {ons.length} más operadas del día. Precio en dólares MEP cada 100 nominales, con demora. Tocá una ON para ver su gráfico.</p>
     <div class="status-line">
       <span class="pill" data-market-status data-state="closed"><span class="dot"></span><span class="lbl">Mercado</span></span>
       <Updated iso={data.generatedAt} live="mercado" />
@@ -36,5 +43,13 @@ const cols: Column<Quote>[] = [
       : <p class="muted">La fuente no respondió. Se vuelve a consultar en unos minutos.</p>}
   </section>
 
+  <script id="ons-graficos" type="application/json" set:html={JSON.stringify(graficos).replace(/</g, '\\u003c')} />
   <AdSlot slot="inline" />
 </Base>
+
+<script>
+  import { graficosEnFilas } from '../scripts/graficos-filas';
+  const el = document.getElementById('ons-graficos');
+  const index = el ? JSON.parse(el.textContent || '{}') : {};
+  document.querySelectorAll<HTMLTableElement>('table[data-sortable]').forEach((t) => graficosEnFilas(t, index));
+</script>
